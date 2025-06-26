@@ -149,7 +149,7 @@ st.markdown(
 st.title("Macroeconomic Regimes and Asset Performance Analysis")
 st.write(
     """
-_Assessing trends in economic growth and inflation to define distinct market regimes—such as Reflation, Goldilocks, Stagflation, or Deflation/Disinflation—is a widely used approach to asset allocation. Understanding how assets behave in these environments offers practical insights for portfolio design and risk management._
+Tracking economic trends like growth and inflation helps define the current market environment—such as Reflation, Goldilocks, or Stagflation. Understanding how different assets perform in these periods provides valuable insights for building portfolios and managing risk.
 
 This tool is designed to support more robust portfolio construction: all members can access regime visualizations and trade logs with performance metrics for each asset and regime, while aggregated performance metrics are available to premium members.
 """
