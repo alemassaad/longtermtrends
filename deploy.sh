@@ -43,10 +43,6 @@ else
     COMPOSE_FILE="docker-compose.${ENVIRONMENT}.yml"
 fi
 
-# Pull the latest base image to avoid stale cache issues
-echo -e "${YELLOW}🔄 Pulling latest base image...${NC}"
-docker pull python:3.11-slim
-
 # Stop and remove existing containers
 echo -e "${YELLOW}🛑 Stopping existing containers...${NC}"
 docker compose -f $COMPOSE_FILE down --remove-orphans
