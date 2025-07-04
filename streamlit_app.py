@@ -149,9 +149,7 @@ st.markdown(
 st.title("Macroeconomic Regimes and Asset Performance Analysis")
 st.write(
     """
-Tracking economic trends like growth and inflation helps define the current market environment—such as Reflation, Goldilocks, or Stagflation. Understanding how different assets perform in these periods provides valuable insights for building portfolios and managing risk.
-
-This tool is designed to support more robust portfolio construction: all members can access regime visualizations and trade logs with performance metrics for each asset and regime, while aggregated performance metrics are available to premium members.
+Discover how asset classes perform across economic regimes like Goldilocks, Deflation, and Stagflation. Visualize market cycles and see how growth and inflation shape returns, providing valuable insights for building portfolios and managing risk.
 """
 )
 
