@@ -177,7 +177,7 @@ include_late_assets = st.session_state["include_late_assets"]
 
 # Checkbox for S&P 500 inflation adjustment in the sidebar
 if 'adjust_sp500_for_inflation' not in st.session_state:
-    st.session_state.adjust_sp500_for_inflation = False # Default to False
+    st.session_state.adjust_sp500_for_inflation = True # Default to True
 
 st.session_state.adjust_sp500_for_inflation = st.sidebar.checkbox(
     "Adjust S&P 500 for inflation (for regime calculation)",
