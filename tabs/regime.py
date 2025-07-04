@@ -402,22 +402,7 @@ def render(tab, sp_inflation_data):
     # --- DATA PROCESSING METHODOLOGY SECTION ---
     st.markdown("""
 ----
-<h2>Important Considerations</h2>
-<ul>
-  <li>The Inflation Rate nowcast data is an estimate and subject to revision, potentially affecting recent regime classifications. The analysis end date is determined by the common availability of processed S&P 500 and Inflation Rate data. When adjusting S&P 500 for inflation, the use of forward-filled CPI means recent real S&P 500 values might be based on a slightly older CPI value if current CPI data is lagging.</li>
-  <li>The S&P 500 is a proxy for economic growth.
-    <ul>
-      <li>Nominal S&P 500 is used by default.</li>
-      <li>Selecting "Adjust S&P 500 for inflation" uses real S&P 500 growth (S&P 500 divided by forward-filled CPI) for regime calculation. This can change S&P 500 growth rates, potentially altering regime classifications and asset performance metrics within those regimes across the application.</li>
-      <li>The S&P 500 line shown in asset performance charts (e.g., "Asset Classes" tab) always reflects nominal S&P 500. However, its calculated metrics within regimes will reflect any changes to regime definitions.</li>
-    </ul>
-  </li>
-  <li>Regime identification is sensitive to BME resampling and the chosen Moving Average length.</li>
-  <li>All performance data is historical and not indicative of future results. Market conditions change.</li>
-  <li>This tool is for informational and educational purposes only, not financial advice. Conduct your own research or consult a financial advisor.</li>
-</ul>
 
-----
 <h2>Data Processing Methodology</h2>
 <ul>
   <li>All data is sourced from <a href='https://www.longtermtrends.net/' target='_blank'>longtermtrends.net</a> and resampled to business month end (BME) frequency.</li>
@@ -431,10 +416,12 @@ def render(tab, sp_inflation_data):
 <h2>Important Considerations</h2>
 <ul>
   <li>The Inflation Rate nowcast data is an estimate and subject to revision, potentially affecting recent regime classifications. The analysis end date is determined by the common availability of processed S&P 500 and Inflation Rate data. When adjusting S&P 500 for inflation, the use of forward-filled CPI means recent real S&P 500 values might be based on a slightly older CPI value if current CPI data is lagging.</li>
-  <li>The S&amp;P 500 is used as a proxy for economic growth to facilitate analysis with readily available daily data. The S&amp;P 500 and GDP are historically highly correlated, as illustrated <a href="https://www.longtermtrends.net/weekly-macro-report/" target="_blank">here</a>.</li>    <ul>
-      <li>Nominal S&P 500 is used by default.</li>
-      <li>Selecting "Adjust S&P 500 for inflation" uses real S&P 500 growth (S&P 500 divided by forward-filled CPI) for regime calculation. This can change S&P 500 growth rates, potentially altering regime classifications and asset performance metrics within those regimes across the application.</li>
-      <li>The S&P 500 line shown in asset performance charts (e.g., "Asset Classes" tab) always reflects nominal S&P 500. However, its calculated metrics within regimes will reflect any changes to regime definitions.</li>
+  <li>The S&P 500 is a proxy for economic growth.
+    <ul>
+      <li><b>Real (inflation-adjusted) S&P 500 is used by default for regime calculation.</b></li>
+      <li>You can uncheck the sidebar option to use nominal S&P 500 for regime calculation instead.</li>
+      <li>This setting affects regime definitions and asset performance metrics within regimes across the application.</li>
+      <li>The S&P 500 line shown in asset performance charts (e.g., "Asset Classes" tab) always reflects nominal S&P 500. However, calculated metrics within regimes will reflect your selected regime definition (real or nominal S&P 500).</li>
     </ul>
   </li>
   <li>Regime identification is sensitive to BME resampling and the chosen Moving Average length.</li>
