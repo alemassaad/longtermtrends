@@ -145,6 +145,24 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# Custom CSS to move the sidebar toggle button down
+st.markdown(
+    """
+    <style>
+    /* Shift entire sidebar header (logo spacer + hide button) downward */
+    div[data-testid="stSidebarHeader"] {
+        padding-top: 150px !important;  /* Adjust as needed */
+    }
+
+    /* Align the show-sidebar button (when sidebar is collapsed) */
+    div[data-testid="stSidebarCollapsedControl"] {
+        top: 150px !important;    /* Same offset as header padding */
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # Title and Description
 st.title("Macroeconomic Regimes and Asset Performance Analysis")
 st.write(

@@ -16,6 +16,14 @@ pip install -r requirements.txt
 python3 -m streamlit run streamlit_app.py
 ```
 
+or run it with docker:
+
+```bash
+docker compose -f docker-compose.yml up
+```
+
+Access at: <http://localhost:8501>
+
 ## Environment Configuration (.env file)
 
 ### Do I need a .env file?
