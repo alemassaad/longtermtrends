@@ -151,12 +151,12 @@ st.markdown(
     <style>
     /* Shift entire sidebar header (logo spacer + hide button) downward */
     div[data-testid="stSidebarHeader"] {
-        padding-top: 57px !important; 
+        padding-top: 75px !important; 
     }
 
     /* Align the show-sidebar button (when sidebar is collapsed) */
     div[data-testid="stSidebarCollapsedControl"] {
-        top: 52px !important;
+        top: 70px !important;
     }
     </style>
     """,
