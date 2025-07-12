@@ -660,15 +660,18 @@ def render_asset_analysis_tab(
     )
 
 
-# Tab 2: Asset Classes
-import tabs.asset_classes
+# --- Merge asset data with regime data ---
+merged_asset_data_metrics = merge_asset_with_regimes(asset_ts_data, sp_inflation_data)
 
+
+# Tab 2: Asset Classes
 with tab_objs[1]:
     tabs.asset_classes.render(
         tab_objs[1],
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
 
 # Tab 6: Factor Investing
@@ -678,6 +681,7 @@ with tab_objs[5]:
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
 
 # Tab 3: Large vs. Small Cap
@@ -687,6 +691,7 @@ with tab_objs[2]:
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
 
 # Tab 4: Cyclical vs. Defensive
@@ -696,6 +701,7 @@ with tab_objs[3]:
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
 
 # Tab 5: US Sectors
@@ -707,6 +713,7 @@ with tab_objs[4]:
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
 
 # Tab 7: All-Weather Portfolio
@@ -716,4 +723,5 @@ with tab_objs[6]:
         asset_ts_data=asset_ts_data,
         sp_inflation_data=sp_inflation_data,
         session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )

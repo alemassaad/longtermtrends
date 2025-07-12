@@ -22,6 +22,7 @@ services:
       --browser.gatherUsageStats=false
       --server.enableCORS=false
       --server.enableXsrfProtection=true
+      --client.showErrorDetails=false
     restart: unless-stopped
     networks:
       - asset-allocation-network
