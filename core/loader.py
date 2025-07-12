@@ -10,7 +10,7 @@ from core.fetch import fetch_and_decode
 def load_data():
     # --- Define all data URLs ---
     sp500_url = "https://www.longtermtrends.net/data-sp500-since-1871/"
-    inflation_url = "https://.staging.longtermtrends.net/data-inflation-forecast/" #this is an exception all other data points come from PROD. Changed to Staging because PROD seems blocked from scrapping.
+    inflation_url = "https://staging.longtermtrends.net/data-inflation-forecast/" #this is an exception all other data points come from PROD. Changed to Staging because PROD seems blocked from scrapping.
     cpi_url = "https://www.longtermtrends.net/data-cpi/"  # Added CPI URL
     bonds_url = "https://www.longtermtrends.net/data-total-return-bond-index/"
     gold_url = "https://www.longtermtrends.net/data-gold-since-1792/"
