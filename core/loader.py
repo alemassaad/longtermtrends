@@ -29,8 +29,8 @@ def load_data():
     industrial_url = "https://www.longtermtrends.net/data-us-industrial/"
     technology_url = "https://www.longtermtrends.net/data-us-technology/"
     cons_stap_url = "https://www.longtermtrends.net/data-us-consumer-staples/"
-    utilities_url = "https://www.longtermtrends.net/data-us-utiliiies/"
-    health_url = "https://www.longtermtrends.net/data-us-thcare/"
+    utilities_url = "https://www.longtermtrends.net/data-us-utilities/"
+    health_url = "https://www.longtermtrends.net/data-us-healthcare/"
     cons_disc_url = "https://www.longtermtrends.net/data-us-consumer-discretionary/"
     real_estate_url = "https://www.longtermtrends.net/data-us-real-estate/"
     # MSCI World Factor Strategy URLs

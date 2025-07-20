@@ -479,8 +479,8 @@ def render(tab, sp_inflation_data):
       <li>US Industrial: <a href="https://www.longtermtrends.net/data-us-industrial/" target="_blank">longtermtrends.net/data-us-industrial/</a></li>
       <li>US Technology: <a href="https://www.longtermtrends.net/data-us-technology/" target="_blank">longtermtrends.net/data-us-technology/</a></li>
       <li>US Consumer Staples: <a href="https://www.longtermtrends.net/data-us-consumer-staples/" target="_blank">longtermtrends.net/data-us-consumer-staples/</a></li>
-      <li>US Utilities: <a href="https://www.longtermtrends.net/data-us-utiliiies/" target="_blank">longtermtrends.net/data-us-utiliiies/</a></li>
-      <li>US Health Care: <a href="https://www.longtermtrends.net/data-us-thcare/" target="_blank">longtermtrends.net/data-us-thcare/</a></li>
+      <li>US Utilities: <a href="https://www.longtermtrends.net/data-us-utilities/" target="_blank">longtermtrends.net/data-us-utilities/</a></li>
+      <li>US Health Care: <a href="https://www.longtermtrends.net/data-us-healthcare/" target="_blank">longtermtrends.net/data-us-healthcare/</a></li>
       <li>US Consumer Discretionary: <a href="https://www.longtermtrends.net/data-us-consumer-discretionary/" target="_blank">longtermtrends.net/data-us-consumer-discretionary/</a></li>
       <li>US Real Estate: <a href="https://www.longtermtrends.net/data-us-real-estate/" target="_blank">longtermtrends.net/data-us-real-estate/</a></li>
     </ul>
