@@ -6,7 +6,7 @@ import time
 
 from core.fetch import fetch_and_decode
 
-@st.cache_data
+@st.cache_data(ttl=86400)  # Cache for 24 hours
 def load_data():
     # --- Define all data URLs ---
     sp500_url = "https://www.longtermtrends.net/data-sp500-since-1871/"

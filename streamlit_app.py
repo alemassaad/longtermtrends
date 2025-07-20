@@ -204,13 +204,8 @@ st.session_state.adjust_sp500_for_inflation = st.sidebar.checkbox(
 
 
 # Data Loading & Caching
-if "sp_inflation_data" not in st.session_state:
-    with st.spinner("Loading data..."):
-        sp_inflation_data, asset_ts_data = load_data()
-        st.session_state["sp_inflation_data"] = sp_inflation_data
-        st.session_state["asset_ts_data"] = asset_ts_data
-sp_inflation_data = st.session_state["sp_inflation_data"]
-asset_ts_data = st.session_state["asset_ts_data"]
+with st.spinner("Loading data..."):
+    sp_inflation_data, asset_ts_data = load_data()
 
 # Determine date range
 min_date = min(
