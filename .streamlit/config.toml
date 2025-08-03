@@ -17,8 +17,8 @@ enableXsrfProtection = false
 # Allow cross-origin requests
 enableCORS = false
 
-# Alternatively, you can set specific allowed origins
-# allowedOrigins = ["https://www.longtermtrends.net", "https://staging.longtermtrends.net"]
+# Allow the app to be embedded in an iframe on the specified domains.
+frameAncestors = ["https://www.longtermtrends.net", "https://staging.longtermtrends.net"]
 
 [browser]
 # Set the server address (optional)
