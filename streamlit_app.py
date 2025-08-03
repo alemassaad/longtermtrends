@@ -125,14 +125,14 @@ auth_logger.info(
 
 # Set page configuration
 st.set_page_config(
-    page_title="Macro Regimes Asset Allocation Tool",
+    page_title="The Macro Compass",
     layout="wide",
     page_icon="https://www.longtermtrends.net/static/my_app/images/favicon.ico",
 )
 
 # --- Add meta tags for SEO and social sharing ---
-meta_title = "Macro Regimes Asset Allocation Tool"
-meta_description = "Discover how asset classes perform across economic regimes like Goldilocks, Deflation, and Stagflation. Visualize market cycles and see how growth and inflation shape returns."
+meta_title = "The Macro Compass"
+meta_description = "The Macro Compass helps investors understand how asset classes perform in different economic regimes—like Goldilocks, Deflation, and Stagflation—and visualize the role of growth and inflation across market cycles."
 st.markdown(
     f"""
     <meta name='title' content='{meta_title}'>
@@ -164,10 +164,10 @@ st.markdown(
 )
 
 # Title and Description
-st.title("Macro Regimes Asset Allocation Tool")
+st.title("The Macro Compass")
 st.write(
     """
-Discover how asset classes perform across economic regimes like Goldilocks, Deflation, and Stagflation. Visualize market cycles and see how growth and inflation shape returns.
+The Macro Compass helps investors understand how asset classes perform in different economic regimes—like Goldilocks, Deflation, and Stagflation—and visualize the role of growth and inflation across market cycles.
 """
 )
 
