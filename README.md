@@ -245,6 +245,100 @@ env can be `dev`, `staging`, or `prod` depending on the environment you are work
 docker exec -it asset-allocation-[env] /bin/bash
 ```
 
+## Production Deployment & Reverse Proxy
+
+In a production environment, it is best practice to run the Streamlit application behind a reverse proxy like Nginx or Traefik. The reverse proxy handles incoming web traffic, manages SSL/TLS for HTTPS, and forwards requests to the correct application container.
+
+### Nginx Configuration
+
+Our production server at `167.71.247.160` uses Nginx to manage two separate sites: the main Django application (`longtermtrends.net`) and this Streamlit tool (`asset-allocation.longtermtrends.net`). Each has its own configuration file, which is a best practice for **separation of concerns**.
+
+#### 1. The Macro Compass (This Tool)
+
+This configuration proxies requests to the Streamlit Docker container on port 8501. It belongs with the server's infrastructure configuration and should be saved in a file like `/etc/nginx/sites-available/asset-allocation.conf`.
+
+```nginx
+# /etc/nginx/sites-available/asset-allocation.conf
+server {
+    server_name asset-allocation.longtermtrends.net;
+
+    location / {
+        proxy_pass http://localhost:8501;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 86400;
+    }
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/asset-allocation.longtermtrends.net/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/asset-allocation.longtermtrends.net/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+}
+
+server {
+    if ($host = asset-allocation.longtermtrends.net) {
+        return 301 https://$host$request_uri;
+    }
+    listen 80;
+    server_name asset-allocation.longtermtrends.net;
+    return 404; # managed by Certbot
+}
+```
+
+#### 2. Main Django Site (`longtermtrends.net`)
+
+For reference, this is the configuration for the main site. It lives in the `longtermtrends2` repository because that application is the primary service for the domain. It proxies requests to the Django application on port 8000.
+
+```nginx
+# /etc/nginx/sites-available/longtermtrends.net.conf
+server {
+    server_name longtermtrends.net www.longtermtrends.net;
+    charset utf-8;
+
+    location / {
+        include /etc/nginx/uwsgi_params;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /static {
+        alias /srv/http/ltt3/docker-mount/static;
+    }
+
+    if ($host = longtermtrends.net) {
+        return 301 https://www.$host$request_uri;
+    }
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/longtermtrends.net-0001/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/longtermtrends.net-0001/privkey.pem;
+}
+
+server {
+    if ($host = www.longtermtrends.net) {
+        return 301 https://$host$request_uri;
+    }
+    if ($host = longtermtrends.net) {
+        return 301 https://$host$request_uri;
+    }
+    server_name longtermtrends.net www.longtermtrends.net;
+    listen 80;
+}
+```
+
+### Traefik Labels (in `docker-compose.prod.yml`)
+
+The `docker-compose.prod.yml` file includes `labels` for Traefik, another popular reverse proxy. These labels automatically configure Traefik if it's running on the same Docker network. If you are using Nginx, these labels are ignored and have no effect.
+
 ## Premium User Authentication & Features
 
 This application includes a premium membership system that provides additional analytical capabilities to verified users.
