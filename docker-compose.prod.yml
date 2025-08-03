@@ -20,8 +20,6 @@ services:
       --server.address=0.0.0.0
       --server.headless=true
       --browser.gatherUsageStats=false
-      --server.enableCORS=false
-      --server.enableXsrfProtection=true
       --client.showErrorDetails=false
     restart: unless-stopped
     networks:
