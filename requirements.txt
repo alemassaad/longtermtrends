@@ -1,5 +1,12 @@
-pandas
-numpy
-streamlit
-plotly
-kaleido
+numpy==2.2.5
+pandas==2.2.3
+plotly==6.0.1
+matplotlib==3.10.1
+streamlit==1.45.1
+requests==2.32.3  
+
+#environment
+python-dotenv==1.1.0
+
+# For Docker health checks
+pycurl==7.45.3
