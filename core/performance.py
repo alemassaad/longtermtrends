@@ -114,10 +114,9 @@ def generate_trade_log_df(merged_asset_data_metrics, sp_inflation_data, asset_li
             if df_a.empty:
                 continue
             first_date = df_a['DateTime'].min()
-            # skip if regime starts before asset data begins
-            if start < first_date:
-                continue
-            seg = df_a[(df_a['DateTime'] >= start) & (df_a['DateTime'] <= end)]
+            # Allow assets that start mid-regime by clipping the segment start
+            start_eff = max(start, first_date)
+            seg = df_a[(df_a['DateTime'] >= start_eff) & (df_a['DateTime'] <= end)]
             if seg.empty:
                 continue
             p0, p1 = seg[asset].iloc[0], seg[asset].iloc[-1]
@@ -127,11 +126,11 @@ def generate_trade_log_df(merged_asset_data_metrics, sp_inflation_data, asset_li
             cum = (1 + r).cumprod()
             dd = cum / cum.cummax() - 1
             mdd = dd.min() if not dd.empty else np.nan
-            shp = ret / vol if vol and not np.isnan(ret) else np.nan
+            shp = ret / vol if (vol is not None and not np.isnan(vol) and vol != 0 and not np.isnan(ret)) else np.nan
             results.append({
                 'Asset': asset,
                 'Regime': regime_lbl,
-                'Start Date': start.strftime('%Y-%m-%d'),
+                'Start Date': start_eff.strftime('%Y-%m-%d'),
                 'End Date': end.strftime('%Y-%m-%d'),
                 'Start Price': p0,
                 'End Price': p1,

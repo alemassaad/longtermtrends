@@ -26,7 +26,7 @@ asset_colors = {
     'US Real Estate': '#8B4513',
     # MSCI World Factor Strategies
     'MSCI World Momentum': '#1b9e77',
-    'MSCI World Growth Target': '#d95f02',
+    'MSCI World Growth': '#d95f02',
     'MSCI World Quality': '#7570b3',
     'MSCI World Governance Quality': '#e7298a',
     'MSCI World Dividend Masters': '#66a61e',
@@ -84,44 +84,37 @@ asset_list_tab4 = [
 ]
 
 asset_list_tab5 = [
-    'US Communication Services',
-    'US Basic Materials',
-    'US Energy',
-    'US Financial',
-    'US Industrial',
     'US Technology',
-    'US Consumer Discretionary',
-    'US Consumer Staples',
+    'US Energy',
+    'US Financials',  # Display as "Financials" in UI if needed
+    'US Industrials',  # Display as "Industrials" in UI if needed
     'US Utilities',
     'US Health Care',
+    'US Consumer Discretionary',
+    'US Consumer Staples',
+    'US Basic Materials',
+    'US Communication Services',
     'US Real Estate'
 ]
 
 asset_list_tab6 = [
-    'MSCI World Momentum',
-    'MSCI World Growth Target',
-    'MSCI World Quality',
-    'MSCI World Governance Quality',
-    'MSCI World Dividend Masters',
-    'MSCI World High Dividend Yield',
-    'MSCI World Buyback Yield',
-    'MSCI World Total Shareholder Yield',
-    'MSCI World Small Cap',
-    'MSCI World Equal Weighted',
-    'MSCI World Enhanced Value',
-    'MSCI World Prime Value',
     'MSCI World Minimum Volatility (USD)',
-    'MSCI World Risk Weighted'
+    'MSCI World Momentum',
+    'MSCI World Quality',
+    'MSCI World High Dividend Yield',
+    'MSCI World Growth',
+    'MSCI World Value',
+    'MSCI World Small Cap'
 ]
 
 asset_list_tab7 = [
     'SPDR S&P 500 ETF (SPY)',
-    'Vanguard Total World Stock Index Fund ETF Shares (VT)',
     'iShares 20+ Year Treasury Bond ETF (TLT)',
     'iShares 7-10 Year Treasury Bond ETF (IEF)',
     'iShares TIPS Bond ETF (TIP)',
+    'SPDR Gold Shares (GLD)',
     'Invesco DB Commodity Index Tracking Fund (DBC)',
-    'SPDR Gold Shares (GLD)'
+    'Vanguard Total World Stock Index Fund ETF Shares (VT)'
 ]
 
 regime_definitions = [

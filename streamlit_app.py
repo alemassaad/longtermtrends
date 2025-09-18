@@ -127,7 +127,7 @@ auth_logger.info(
 st.set_page_config(
     page_title="The Macro Compass",
     layout="wide",
-    page_icon="https://www.longtermtrends.net/static/my_app/images/favicon.ico",
+    page_icon="https://www.longtermtrends.net/static/my_app/images/FAVICON_114x114.svg",
 )
 
 # --- Add meta tags for SEO and social sharing ---

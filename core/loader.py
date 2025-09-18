@@ -10,8 +10,8 @@ from core.fetch import fetch_and_decode
 def load_data():
     # --- Define all data URLs ---
     sp500_url = "https://www.longtermtrends.net/data-sp500-since-1871/"
-    inflation_url = "https://staging.longtermtrends.net/data-inflation-forecast/" #this is an exception all other data points come from PROD. Changed to Staging because PROD seems blocked from scrapping.
-    cpi_url = "https://www.longtermtrends.net/data-cpi/"  # Added CPI URL
+    inflation_url = "https://www.longtermtrends.net/data-inflation-forecast/"
+    cpi_url = "https://www.longtermtrends.net/data-cpi/"
     bonds_url = "https://www.longtermtrends.net/data-total-return-bond-index/"
     gold_url = "https://www.longtermtrends.net/data-gold-since-1792/"
     # MSCI USA series
@@ -35,19 +35,14 @@ def load_data():
     real_estate_url = "https://www.longtermtrends.net/data-us-real-estate/"
     # MSCI World Factor Strategy URLs
     world_mom_url = "https://www.longtermtrends.net/data-msci-world-momentum/"
-    world_growth_url = "https://www.longtermtrends.net/data-msci-world-growth-target/"
+    world_growth_url = "https://www.longtermtrends.net/data-msci-world-growth/"
     world_quality_url = "https://www.longtermtrends.net/data-msci-world-quality/"
-    world_gov_url = "https://www.longtermtrends.net/data-msci-world-governance-quality/"
-    world_div_mast_url = "https://www.longtermtrends.net/data-msci-world-dividend-masters/"
+    world_value_url = "https://www.longtermtrends.net/data-msci-world-value/"
     world_high_div_url = "https://www.longtermtrends.net/data-msci-world-high-dividend-yield/"
     world_buyback_url = "https://www.longtermtrends.net/data-msci-world-buy-back-yield/"
     world_tsy_url = "https://www.longtermtrends.net/data-msci-world-total-shareholder-yield/"
     world_small_url = "https://www.longtermtrends.net/data-msci-world-small-cap/"
-    world_ew_url = "https://www.longtermtrends.net/data-msci-world-equal-weighted/"
-    world_enh_val_url = "https://www.longtermtrends.net/data-msci-world-enhanced-value/"
-    world_prime_val_url = "https://www.longtermtrends.net/data-msci-world-prime-value/"
     world_min_vol_url = "https://www.longtermtrends.net/data-msci-minimum-volatility/"
-    world_risk_url = "https://www.longtermtrends.net/data-msci-world-risk-weighted/"
     # All-Weather Portfolio URLs
     spy_url = "https://www.longtermtrends.net/data-yfin-spy/"
     vt_url = "https://www.longtermtrends.net/data-yfin-vt/"
@@ -73,8 +68,8 @@ def load_data():
         'US Communication Services': comm_url,
         'US Basic Materials': mat_url,
         'US Energy': energy_url,
-        'US Financial': financial_url,
-        'US Industrial': industrial_url,
+        'US Financials': financial_url,
+        'US Industrials': industrial_url,
         'US Technology': technology_url,
         'US Consumer Staples': cons_stap_url,
         'US Utilities': utilities_url,
@@ -82,19 +77,14 @@ def load_data():
         'US Consumer Discretionary': cons_disc_url,
         'US Real Estate': real_estate_url,
         'MSCI World Momentum': world_mom_url,
-        'MSCI World Growth Target': world_growth_url,
+        'MSCI World Growth': world_growth_url,
         'MSCI World Quality': world_quality_url,
-        'MSCI World Governance Quality': world_gov_url,
-        'MSCI World Dividend Masters': world_div_mast_url,
+        'MSCI World Value': world_value_url,
         'MSCI World High Dividend Yield': world_high_div_url,
         'MSCI World Buyback Yield': world_buyback_url,
         'MSCI World Total Shareholder Yield': world_tsy_url,
         'MSCI World Small Cap': world_small_url,
-        'MSCI World Equal Weighted': world_ew_url,
-        'MSCI World Enhanced Value': world_enh_val_url,
-        'MSCI World Prime Value': world_prime_val_url,
         'MSCI World Minimum Volatility (USD)': world_min_vol_url,
-        'MSCI World Risk Weighted': world_risk_url,
         'SPDR S&P 500 ETF (SPY)': spy_url,
         'Vanguard Total World Stock Index Fund ETF Shares (VT)': vt_url,
         'iShares 20+ Year Treasury Bond ETF (TLT)': tlt_url,
@@ -138,8 +128,8 @@ def load_data():
     df_comm = results.get('US Communication Services')
     df_mat = results.get('US Basic Materials')
     df_energy = results.get('US Energy')
-    df_financial = results.get('US Financial')
-    df_industrial = results.get('US Industrial')
+    df_financial = results.get('US Financials')
+    df_industrial = results.get('US Industrials')
     df_technology = results.get('US Technology')
     df_cons_stap = results.get('US Consumer Staples')
     df_utilities = results.get('US Utilities')
@@ -147,19 +137,14 @@ def load_data():
     df_cons_disc = results.get('US Consumer Discretionary')
     df_real_estate = results.get('US Real Estate')
     df_world_momentum = results.get('MSCI World Momentum')
-    df_world_growth = results.get('MSCI World Growth Target')
+    df_world_growth = results.get('MSCI World Growth')
     df_world_quality = results.get('MSCI World Quality')
-    df_world_gov = results.get('MSCI World Governance Quality')
-    df_world_div_mast = results.get('MSCI World Dividend Masters')
+    df_world_value = results.get('MSCI World Value')
     df_world_high_div = results.get('MSCI World High Dividend Yield')
     df_world_buyback = results.get('MSCI World Buyback Yield')
     df_world_tsy = results.get('MSCI World Total Shareholder Yield')
     df_world_small = results.get('MSCI World Small Cap')
-    df_world_ew = results.get('MSCI World Equal Weighted')
-    df_world_enh_val = results.get('MSCI World Enhanced Value')
-    df_world_prime_val = results.get('MSCI World Prime Value')
     df_world_min_vol = results.get('MSCI World Minimum Volatility (USD)')
-    df_world_risk = results.get('MSCI World Risk Weighted')
     df_spy = results.get('SPDR S&P 500 ETF (SPY)')
     df_vt = results.get('Vanguard Total World Stock Index Fund ETF Shares (VT)')
     df_tlt = results.get('iShares 20+ Year Treasury Bond ETF (TLT)')
@@ -246,19 +231,14 @@ def load_data():
     df_cons_disc_resampled = resample_and_correct_date(df_cons_disc, 'US Consumer Discretionary')
     df_real_estate_resampled = resample_and_correct_date(df_real_estate, 'US Real Estate')
     df_world_momentum_resampled = resample_and_correct_date(df_world_momentum, 'MSCI World Momentum')
-    df_world_growth_resampled = resample_and_correct_date(df_world_growth, 'MSCI World Growth Target')
+    df_world_growth_resampled = resample_and_correct_date(df_world_growth, 'MSCI World Growth')
     df_world_quality_resampled = resample_and_correct_date(df_world_quality, 'MSCI World Quality')
-    df_world_gov_resampled = resample_and_correct_date(df_world_gov, 'MSCI World Governance Quality')
-    df_world_div_mast_resampled = resample_and_correct_date(df_world_div_mast, 'MSCI World Dividend Masters')
     df_world_high_div_resampled = resample_and_correct_date(df_world_high_div, 'MSCI World High Dividend Yield')
     df_world_buyback_resampled = resample_and_correct_date(df_world_buyback, 'MSCI World Buyback Yield')
     df_world_tsy_resampled = resample_and_correct_date(df_world_tsy, 'MSCI World Total Shareholder Yield')
     df_world_small_resampled = resample_and_correct_date(df_world_small, 'MSCI World Small Cap')
-    df_world_ew_resampled = resample_and_correct_date(df_world_ew, 'MSCI World Equal Weighted')
-    df_world_enh_val_resampled = resample_and_correct_date(df_world_enh_val, 'MSCI World Enhanced Value')
-    df_world_prime_val_resampled = resample_and_correct_date(df_world_prime_val, 'MSCI World Prime Value')
     df_world_min_vol_resampled = resample_and_correct_date(df_world_min_vol, 'MSCI World Minimum Volatility (USD)')
-    df_world_risk_resampled = resample_and_correct_date(df_world_risk, 'MSCI World Risk Weighted')
+    df_world_value_resampled = resample_and_correct_date(df_world_value, 'MSCI World Value')
     df_spy_resampled = resample_and_correct_date(df_spy, 'SPDR S&P 500 ETF (SPY)')
     df_vt_resampled = resample_and_correct_date(df_vt, 'Vanguard Total World Stock Index Fund ETF Shares (VT)')
     df_tlt_resampled = resample_and_correct_date(df_tlt, 'iShares 20+ Year Treasury Bond ETF (TLT)')
@@ -334,12 +314,12 @@ def load_data():
         df_utilities_resampled, df_health_resampled,
         df_cons_disc_resampled, df_real_estate_resampled,
         df_world_momentum_resampled, df_world_growth_resampled,
-        df_world_quality_resampled, df_world_gov_resampled,
-        df_world_div_mast_resampled, df_world_high_div_resampled,
+        df_world_quality_resampled,
+        df_world_high_div_resampled,
         df_world_buyback_resampled, df_world_tsy_resampled,
-        df_world_small_resampled, df_world_ew_resampled,
-        df_world_enh_val_resampled, df_world_prime_val_resampled,
-        df_world_min_vol_resampled, df_world_risk_resampled,
+        df_world_small_resampled,
+        df_world_min_vol_resampled,
+        df_world_value_resampled,
         df_spy_resampled, df_vt_resampled, df_tlt_resampled,
         df_ief_resampled, df_tip_resampled, df_dbc_resampled,
         df_gld_resampled

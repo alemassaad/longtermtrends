@@ -472,46 +472,39 @@ def render(tab, sp_inflation_data):
   </li>
   <li><b>US Sectors Tab</b>
     <ul>
-      <li>US Communication Services: <a href="https://www.longtermtrends.net/data-us-communication-services/" target="_blank">longtermtrends.net/data-us-communication-services/</a></li>
-      <li>US Basic Materials: <a href="https://www.longtermtrends.net/data-us-basic-materials/" target="_blank">longtermtrends.net/data-us-basic-materials/</a></li>
-      <li>US Energy: <a href="https://www.longtermtrends.net/data-us-energy/" target="_blank">longtermtrends.net/data-us-energy/</a></li>
-      <li>US Financial: <a href="https://www.longtermtrends.net/data-us-financial/" target="_blank">longtermtrends.net/data-us-financial/</a></li>
-      <li>US Industrial: <a href="https://www.longtermtrends.net/data-us-industrial/" target="_blank">longtermtrends.net/data-us-industrial/</a></li>
       <li>US Technology: <a href="https://www.longtermtrends.net/data-us-technology/" target="_blank">longtermtrends.net/data-us-technology/</a></li>
-      <li>US Consumer Staples: <a href="https://www.longtermtrends.net/data-us-consumer-staples/" target="_blank">longtermtrends.net/data-us-consumer-staples/</a></li>
+      <li>US Energy: <a href="https://www.longtermtrends.net/data-us-energy/" target="_blank">longtermtrends.net/data-us-energy/</a></li>
+      <li>US Financials: <a href="https://www.longtermtrends.net/data-us-financial/" target="_blank">longtermtrends.net/data-us-financial/</a></li>
+      <li>US Industrials: <a href="https://www.longtermtrends.net/data-us-industrial/" target="_blank">longtermtrends.net/data-us-industrial/</a></li>
       <li>US Utilities: <a href="https://www.longtermtrends.net/data-us-utilities/" target="_blank">longtermtrends.net/data-us-utilities/</a></li>
       <li>US Health Care: <a href="https://www.longtermtrends.net/data-us-healthcare/" target="_blank">longtermtrends.net/data-us-healthcare/</a></li>
       <li>US Consumer Discretionary: <a href="https://www.longtermtrends.net/data-us-consumer-discretionary/" target="_blank">longtermtrends.net/data-us-consumer-discretionary/</a></li>
+      <li>US Consumer Staples: <a href="https://www.longtermtrends.net/data-us-consumer-staples/" target="_blank">longtermtrends.net/data-us-consumer-staples/</a></li>
+      <li>US Basic Materials: <a href="https://www.longtermtrends.net/data-us-basic-materials/" target="_blank">longtermtrends.net/data-us-basic-materials/</a></li>
+      <li>US Communication Services: <a href="https://www.longtermtrends.net/data-us-communication-services/" target="_blank">longtermtrends.net/data-us-communication-services/</a></li>
       <li>US Real Estate: <a href="https://www.longtermtrends.net/data-us-real-estate/" target="_blank">longtermtrends.net/data-us-real-estate/</a></li>
     </ul>
   </li>
   <li><b>Factor Investing Tab</b>
     <ul>
-      <li>MSCI World Momentum: <a href="https://www.longtermtrends.net/data-msci-world-momentum/" target="_blank">longtermtrends.net/data-msci-world-momentum/</a></li>
-      <li>MSCI World Growth Target: <a href="https://www.longtermtrends.net/data-msci-world-growth-target/" target="_blank">longtermtrends.net/data-msci-world-growth-target/</a></li>
-      <li>MSCI World Quality: <a href="https://www.longtermtrends.net/data-msci-world-quality/" target="_blank">longtermtrends.net/data-msci-world-quality/</a></li>
-      <li>MSCI World Governance Quality: <a href="https://www.longtermtrends.net/data-msci-world-governance-quality/" target="_blank">longtermtrends.net/data-msci-world-governance-quality/</a></li>
-      <li>MSCI World Dividend Masters: <a href="https://www.longtermtrends.net/data-msci-world-dividend-masters/" target="_blank">longtermtrends.net/data-msci-world-dividend-masters/</a></li>
-      <li>MSCI World High Dividend Yield: <a href="https://www.longtermtrends.net/data-msci-world-high-dividend-yield/" target="_blank">longtermtrends.net/data-msci-world-high-dividend-yield/</a></li>
-      <li>MSCI World Buyback Yield: <a href="https://www.longtermtrends.net/data-msci-world-buy-back-yield/" target="_blank">longtermtrends.net/data-msci-world-buy-back-yield/</a></li>
-      <li>MSCI World Total Shareholder Yield: <a href="https://www.longtermtrends.net/data-msci-world-total-shareholder-yield/" target="_blank">longtermtrends.net/data-msci-world-total-shareholder-yield/</a></li>
-      <li>MSCI World Small Cap: <a href="https://www.longtermtrends.net/data-msci-world-small-cap/" target="_blank">longtermtrends.net/data-msci-world-small-cap/</a></li>
-      <li>MSCI World Equal Weighted: <a href="https://www.longtermtrends.net/data-msci-world-equal-weighted/" target="_blank">longtermtrends.net/data-msci-world-equal-weighted/</a></li>
-      <li>MSCI World Enhanced Value: <a href="https://www.longtermtrends.net/data-msci-world-enhanced-value/" target="_blank">longtermtrends.net/data-msci-world-enhanced-value/</a></li>
-      <li>MSCI World Prime Value: <a href="https://www.longtermtrends.net/data-msci-world-prime-value/" target="_blank">longtermtrends.net/data-msci-world-prime-value/</a></li>
       <li>MSCI World Minimum Volatility (USD): <a href="https://www.longtermtrends.net/data-msci-minimum-volatility/" target="_blank">longtermtrends.net/data-msci-minimum-volatility/</a></li>
-      <li>MSCI World Risk Weighted: <a href="https://www.longtermtrends.net/data-msci-world-risk-weighted/" target="_blank">longtermtrends.net/data-msci-world-risk-weighted/</a></li>
+      <li>MSCI World Momentum: <a href="https://www.longtermtrends.net/data-msci-world-momentum/" target="_blank">longtermtrends.net/data-msci-world-momentum/</a></li>
+      <li>MSCI World Quality: <a href="https://www.longtermtrends.net/data-msci-world-quality/" target="_blank">longtermtrends.net/data-msci-world-quality/</a></li>
+      <li>MSCI World High Dividend Yield: <a href="https://www.longtermtrends.net/data-msci-world-high-dividend-yield/" target="_blank">longtermtrends.net/data-msci-world-high-dividend-yield/</a></li>
+      <li>MSCI World Growth: <a href="https://www.longtermtrends.net/data-msci-world-growth/" target="_blank">longtermtrends.net/data-msci-world-growth/</a></li>
+      <li>MSCI World Value: <a href="https://www.longtermtrends.net/data-msci-world-value/" target="_blank">longtermtrends.net/data-msci-world-value/</a></li>
+      <li>MSCI World Small Cap: <a href="https://www.longtermtrends.net/data-msci-world-small-cap/" target="_blank">longtermtrends.net/data-msci-world-small-cap/</a></li>
     </ul>
   </li>
   <li><b>All-Weather Portfolio Tab</b>
     <ul>
-      <li>SPDR S&amp;P 500 ETF (SPY): <a href="https://www.longtermtrends.net/data-yfin-spy/" target="_blank">longtermtrends.net/data-yfin-spy/</a></li>
-      <li>Vanguard Total World Stock Index Fund ETF Shares (VT): <a href="https://www.longtermtrends.net/data-yfin-vt/" target="_blank">longtermtrends.net/data-yfin-vt/</a></li>
+      <li>SPDR S&P 500 ETF (SPY): <a href="https://www.longtermtrends.net/data-yfin-spy/" target="_blank">longtermtrends.net/data-yfin-spy/</a></li>
       <li>iShares 20+ Year Treasury Bond ETF (TLT): <a href="https://www.longtermtrends.net/data-yfin-tlt/" target="_blank">longtermtrends.net/data-yfin-tlt/</a></li>
       <li>iShares 7-10 Year Treasury Bond ETF (IEF): <a href="https://www.longtermtrends.net/data-yfin-ief/" target="_blank">longtermtrends.net/data-yfin-ief/</a></li>
       <li>iShares TIPS Bond ETF (TIP): <a href="https://www.longtermtrends.net/data-yfin-tip/" target="_blank">longtermtrends.net/data-yfin-tip/</a></li>
-      <li>Invesco DB Commodity Index Tracking Fund (DBC): <a href="https://www.longtermtrends.net/data-yfin-dbc/" target="_blank">longtermtrends.net/data-yfin-dbc/</a></li>
       <li>SPDR Gold Shares (GLD): <a href="https://www.longtermtrends.net/data-yfin-gld/" target="_blank">longtermtrends.net/data-yfin-gld/</a></li>
+      <li>Invesco DB Commodity Index Tracking Fund (DBC): <a href="https://www.longtermtrends.net/data-yfin-dbc/" target="_blank">longtermtrends.net/data-yfin-dbc/</a></li>
+      <li>Vanguard Total World Stock Index Fund ETF Shares (VT): <a href="https://www.longtermtrends.net/data-yfin-vt/" target="_blank">longtermtrends.net/data-yfin-vt/</a></li>
     </ul>
   </li>
 </ul>

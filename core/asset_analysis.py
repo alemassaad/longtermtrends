@@ -9,13 +9,22 @@ from core.charts import plot_asset_performance_over_time, plot_metrics_bar_chart
 # --- Helper: Compute dynamic cutoff date based on trade log (regime start with N assets) ---
 def get_dynamic_cutoff_date_from_trade_log(trade_log_df, min_assets_required):
     # For each date (not regime), count number of unique assets present in the trade log
-    trade_log_df = trade_log_df.sort_values('Start Date')
-    asset_counts = trade_log_df.groupby('Start Date')['Asset'].nunique()
-    eligible_dates = asset_counts[asset_counts >= min_assets_required]
-    if not eligible_dates.empty:
-        return pd.to_datetime(eligible_dates.index[0]).date()
-    else:
+    if trade_log_df is None or trade_log_df.empty or 'Start Date' not in trade_log_df.columns:
         return None
+    # Ensure datetime for proper chronological ordering
+    df = trade_log_df.copy()
+    df['Start Date'] = pd.to_datetime(df['Start Date'], errors='coerce')
+    df = df.dropna(subset=['Start Date'])
+    if df.empty:
+        return None
+    df = df.sort_values('Start Date')
+    asset_counts = df.groupby('Start Date')['Asset'].nunique()
+    # Find the earliest date with enough assets available
+    eligible = asset_counts[asset_counts >= min_assets_required]
+    if not eligible.empty:
+        earliest_dt = eligible.index.min()
+        return earliest_dt.date()
+    return None
 
 # --- Main Tab Rendering Logic ---
 def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_colors, regime_labels_dict, sp_inflation_data, asset_ts_data, include_pre_cutoff_trades=False, include_late_assets=False, cutoff_date=None, eligible_assets=None, tab_title=""):
