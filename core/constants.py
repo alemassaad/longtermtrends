@@ -1,29 +1,33 @@
 # Color maps for assets and regimes
 asset_colors = {
-    'S&P 500': 'blue',
+    #asset classes tab
+    'S&P 500': '#1f77b4',
     'Gold': 'gold',
     'Bonds': 'black',
-    'Inflation Rate': 'red',
-    'S&P 500 MA': 'blue',
-    'Inflation Rate MA': 'red',
-    'MSCI USA Large Cap': 'purple',
-    'MSCI USA Mid Cap': 'orange',
-    'MSCI USA Small Cap': 'lime',
-    'MSCI USA Micro Cap': 'cyan',
-    'MSCI USA Cyclical Stocks': 'magenta',
-    'MSCI USA Defensive Stocks': 'teal',
+    #regime calculation tab
+    'Inflation Rate': '#e15759',
+    'S&P 500 MA': '#1f77b4',
+    'Inflation Rate MA': '#b22222',
+    #large-cap / small-cap tab
+    'MSCI USA Large Cap': '#1f77b4',
+    'MSCI USA Mid Cap': '#ff7f0e',
+    'MSCI USA Small Cap': '#2ca02c',
+    'MSCI USA Micro Cap': '#17becf',
+    #cyclical / defensive sectors tab
+    'MSCI USA Cyclical Sectors': '#e15759',
+    'MSCI USA Defensive Sectors': '#59a14f',
     # US Sector ETFs
-    'US Communication Services': '#2E8B57',
-    'US Basic Materials': '#8B0000',
-    'US Energy': '#FF8C00',
-    'US Financial': '#FFD700',
-    'US Industrial': '#1E90FF',
-    'US Technology': '#6A5ACD',
-    'US Consumer Discretionary': '#FF69B4',
-    'US Consumer Staples': '#D2691E',
-    'US Utilities': '#00CED1',
-    'US Health Care': '#DC143C',
-    'US Real Estate': '#8B4513',
+    'US Communication Services': '#7B68EE',
+    'US Basic Materials': '#CD853F',
+    'US Energy': '#556B2F',
+    'US Financial': '#4682B4',
+    'US Industrial': '#708090',
+    'US Technology': '#8A2BE2',
+    'US Consumer Discretionary': '#FF4500',
+    'US Consumer Staples': '#228B22',
+    'US Utilities': '#20B2AA',
+    'US Health Care': '#B22222',
+    'US Real Estate': '#DAA520',
     # MSCI World Factor Strategies
     'MSCI World Momentum': '#1b9e77',
     'MSCI World Growth': '#d95f02',
@@ -40,12 +44,12 @@ asset_colors = {
     'MSCI World Minimum Volatility (USD)': '#cab2d6',
     'MSCI World Risk Weighted': '#6a3d9a',
     # Add All-Weather Portfolio asset colors
-    'SPDR S&P 500 ETF (SPY)': 'blue',
-    'Vanguard Total World Stock Index Fund ETF Shares (VT)': 'green',
-    'iShares 20+ Year Treasury Bond ETF (TLT)': 'black',
-    'iShares 7-10 Year Treasury Bond ETF (IEF)': 'gray',
-    'iShares TIPS Bond ETF (TIP)': 'red',
-    'Invesco DB Commodity Index Tracking Fund (DBC)': 'orange',
+    'SPDR S&P 500 ETF (SPY)': '#1f77b4',
+    'Vanguard Total World Stock Index Fund ETF Shares (VT)': '#2ca02c',
+    'iShares 20+ Year Treasury Bond ETF (TLT)': '#000000',
+    'iShares 7-10 Year Treasury Bond ETF (IEF)': '#7f7f7f',
+    'iShares TIPS Bond ETF (TIP)': '#d62728',
+    'Invesco DB Commodity Index Tracking Fund (DBC)': '#ff7f0e',
     'SPDR Gold Shares (GLD)': 'gold'
 }
 
@@ -79,8 +83,8 @@ asset_list_tab3 = [
 ]
 
 asset_list_tab4 = [
-    'MSCI USA Cyclical Stocks',
-    'MSCI USA Defensive Stocks'
+    'MSCI USA Cyclical Sectors',
+    'MSCI USA Defensive Sectors'
 ]
 
 asset_list_tab5 = [
