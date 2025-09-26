@@ -243,11 +243,10 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
 
         tab.markdown("""
         **Aggregation & Calculation Notes:**
-        - **Annualized Return (Aggregated):** Average of monthly returns for each regime-asset group, annualized by multiplying by 12.
+        - **Annualized Return (Aggregated):** Average of all monthly returns across all periods for each asset–regime group, annualized by multiplying by 12.
         - **Annualized Volatility (Aggregated):** Standard deviation of those monthly returns, annualized by multiplying by √12.
-        - **Sharpe Ratio (Aggregated):** Aggregated annual return divided by aggregated annual volatility (0% risk-free rate).
-        - **Average Max Drawdown:** Mean of the maximum drawdowns observed in each period for each regime-asset group.
-        - **Missing Data Handling:** Excludes any missing (NaN) values from all calculations.
+        - **Sharpe Ratio (Aggregated):** Annualized return divided by annualized volatility (risk-free rate assumed 0%).
+        - **Average Max Drawdown:** Average of the maximum drawdowns observed in each period for each asset–regime group.
         """, unsafe_allow_html=True)
 
         plot_metrics_bar_charts(avg_metrics_table, asset_colors, regime_bg_colors, regime_labels_dict, tab_title)
