@@ -28,9 +28,6 @@ def decode_base64_data(encoded_data):
 def decrypt_value(encrypted_value):
     """Decrypt a value using AES decryption with the provided key."""
 
-
-    
-
     try:
         # Base64 decode the encrypted value
         combined = b64decode(encrypted_value)
