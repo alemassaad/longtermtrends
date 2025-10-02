@@ -83,7 +83,7 @@ def fetch_and_decode(url, column_name, retries=3, initial_backoff=1):
             response = requests.get(url, timeout=30) 
             response.raise_for_status() # Check for HTTP errors (4xx or 5xx)
             encoded_data = response.json()
-            decoded_data = decode_base64_data(encoded_data)
+            decoded_data = decrypted_blob(encoded_data)
             if not decoded_data:
 
                 return None # No point retrying if decoding fails
