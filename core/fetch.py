@@ -4,6 +4,13 @@ import requests
 import json
 import streamlit as st
 import time
+from base64 import b64decode
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import padding
+import hashlib
+
+from config import ENCRYPTION_KEY
 
 def decode_base64_data(encoded_data):
     """Decodes a list of [base64_date, base64_value] pairs."""
@@ -17,6 +24,57 @@ def decode_base64_data(encoded_data):
         except (base64.binascii.Error, UnicodeDecodeError, ValueError) as e:
             pass
     return decoded_list
+
+def decrypt_value(encrypted_value):
+    """Decrypt a value using AES decryption with the provided key."""
+
+
+    
+
+    try:
+        # Base64 decode the encrypted value
+        combined = b64decode(encrypted_value)
+
+        # Extract IV (first 16 bytes) and encrypted data
+        iv = combined[:16]
+        encrypted_data = combined[16:]
+
+        # Create a key from the encryption key (hash it to get 32 bytes for AES-256)
+        key = hashlib.sha256(ENCRYPTION_KEY.encode()).digest()
+
+        # Create cipher
+        cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
+        decryptor = cipher.decryptor()
+
+        # Decrypt the data
+        padded_data = decryptor.update(encrypted_data) + decryptor.finalize()
+
+        # Unpad the data
+        unpadder = padding.PKCS7(128).unpadder()
+        data = unpadder.update(padded_data) + unpadder.finalize()
+
+        # Convert back to string
+        return data.decode("utf-8")
+
+    except Exception as e:
+        print(f"Error decrypting value: {e}")
+        # Fallback to base64 decoding if decryption fails
+        try:
+            return b64decode(encrypted_value).decode()
+        except:
+            return encrypted_value
+
+
+def decrypted_blob(blob):
+    """
+    Decrypt a blob in the new format {"payload": "<encrypted_json>"} or old array format.
+    """
+    if isinstance(blob, dict) and "payload" in blob:
+        plaintext = decrypt_value(blob["payload"])
+        return json.loads(plaintext)
+    else:
+        
+        return [[decrypt_value(x[0]), decrypt_value(x[1])] for x in blob]
 
 @st.cache_data
 def fetch_and_decode(url, column_name, retries=3, initial_backoff=1):
