@@ -4,6 +4,7 @@ plotly==6.0.1
 matplotlib==3.10.1
 streamlit==1.45.1
 requests==2.32.3  
+cryptography==43.0.3
 
 #environment
 python-dotenv==1.1.0
