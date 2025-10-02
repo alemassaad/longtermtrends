@@ -10,6 +10,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## use .env.example to create .env file
+
+```bash
+cp .env.example .env
+```
+
+Then edit the `.env` file to customize settings as needed.
+
+
 ## Running the Application (in the virtual environment)
 
 ```bash
