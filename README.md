@@ -10,6 +10,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## use .env.example to create .env file
+
+```bash
+cp .env.example .env
+```
+
+Then edit the `.env` file to customize settings as needed.
+
+
 ## Running the Application (in the virtual environment)
 
 ```bash
@@ -180,6 +189,13 @@ docker compose -f docker-compose.yml up
 ```
 
 Access at: <http://localhost:8501>
+
+**Note:** If you make changes to `requirements.txt` and want to update the dependencies in your local development container, rebuild the container with:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
+This command ensures your changes to `requirements.txt` are installed in the container. Only use this for local development.
 
 #### Staging Environment
 
