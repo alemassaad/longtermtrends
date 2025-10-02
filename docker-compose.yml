@@ -10,7 +10,7 @@ services:
       - .env
     environment:
       - DEBUG=true
-      - API_BASE_URL=http://localhost:8000
+      - API_BASE_URL=http://longtermtrends:8000
       - STREAMLIT_ENV=development
     volumes:
       # Mount source code for hot reloading in development
@@ -24,8 +24,8 @@ services:
       --server.fileWatcherType=auto
     restart: unless-stopped
     networks:
-      - asset-allocation-network
+      - longtermtrends2_default
 
 networks:
-  asset-allocation-network:
-    driver: bridge
+  longtermtrends2_default:
+    external: true
