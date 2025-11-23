@@ -250,6 +250,218 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
         """, unsafe_allow_html=True)
 
         plot_metrics_bar_charts(avg_metrics_table, asset_colors, regime_bg_colors, regime_labels_dict, tab_title)
+        
+        # --- STRATEGY & BACKTEST SECTION ---
+        tab.markdown("""
+        <hr style="margin: 3rem 0;">
+        <h2 style='text-align:left; font-size:2.0rem; font-weight:600;'>Strategy & Backtest</h2>
+        """, unsafe_allow_html=True)
+        
+        from core.strategy import run_strategy_backtest
+        
+        # Strategy Selector
+        strategy_objective = st.radio(
+            "Strategy Objective",
+            ["Maximize Annualized Return", "Maximize Sharpe Ratio"],
+            horizontal=True,
+            key=f"strategy_objective_{tab_title}",
+            help="Choose the metric to optimize for when selecting the best asset per regime."
+        )
+        
+        optimization_metric = 'Annualized Return (Aggregated)'
+        if strategy_objective == "Maximize Sharpe Ratio":
+            optimization_metric = 'Sharpe Ratio (Aggregated)'
+        
+        with st.spinner(f"Running Strategy Backtest ({strategy_objective})..."):
+            strategy_results = run_strategy_backtest(
+                avg_metrics_table, 
+                sp_inflation_data, 
+                asset_ts_data, 
+                regime_labels_dict,
+                optimization_metric=optimization_metric
+            )
+            
+        if strategy_results:
+            # 1. Display Best Assets
+            st.markdown(f"### Best Asset per Regime (Based on {optimization_metric})")
+            best_assets_df = strategy_results['best_assets']
+            
+            # Format for display
+            best_assets_display = best_assets_df.copy()
+            # Format metric value based on type
+            if 'Return' in optimization_metric:
+                 best_assets_display['Metric Value'] = best_assets_display['Metric Value'].apply(lambda x: f"{x:.2%}")
+            else:
+                 best_assets_display['Metric Value'] = best_assets_display['Metric Value'].apply(lambda x: f"{x:.2f}")
+            
+            # Create a visual representation (cards or table)
+            cols = tab.columns(len(best_assets_display))
+            for idx, row in best_assets_display.iterrows():
+                regime = row['Regime']
+                asset = row['Best Asset']
+                val = row['Metric Value']
+                
+                # Get regime color
+                regime_num = None
+                for k, v in regime_labels_dict.items():
+                    if v == regime:
+                        regime_num = k
+                        break
+                bg_color = regime_bg_colors.get(regime_num, '#eeeeee')
+                
+                with cols[idx]:
+                    st.markdown(f"""
+                    <div style="background-color: {bg_color}; padding: 1rem; border-radius: 0.5rem; text-align: center; color: black;">
+                        <div style="font-weight: bold; margin-bottom: 0.5rem;">{regime}</div>
+                        <div style="font-size: 1.2rem; font-weight: bold;">{asset}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">{optimization_metric.split('(')[0]}: {val}</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+            
+            # 2. Strategy Performance Metrics
+            st.markdown("### Strategy Performance (Backtest)")
+            metrics = strategy_results['metrics']
+            sp500_metrics = strategy_results.get('sp500_metrics', {})
+            
+            # Display metrics with comparison
+            m_cols = tab.columns(4)
+            
+            def display_metric_with_sp500(col, label, key, format_str):
+                val = metrics.get(key, 0)
+                sp_val = sp500_metrics.get(key, None)
+                
+                col.metric(label, format_str.format(val))
+                if sp_val is not None:
+                    col.markdown(f"<div style='font-size: 0.8rem; color: gray;'>S&P 500: {format_str.format(sp_val)}</div>", unsafe_allow_html=True)
+
+            display_metric_with_sp500(m_cols[0], "Annualized Return", 'Annualized Return', "{:.2%}")
+            display_metric_with_sp500(m_cols[1], "Annualized Volatility", 'Annualized Volatility', "{:.2%}")
+            display_metric_with_sp500(m_cols[2], "Sharpe Ratio", 'Sharpe Ratio', "{:.2f}")
+            display_metric_with_sp500(m_cols[3], "Max Drawdown", 'Max Drawdown', "{:.2%}")
+            
+            # 3. Cumulative Return Chart
+            st.markdown("### Cumulative Return")
+            cum_df = strategy_results['cumulative_return']
+            if not cum_df.empty:
+                import plotly.graph_objects as go
+                
+                fig = go.Figure()
+                
+                # Add regime shading
+                shapes = []
+                # regime_periods is already calculated in this function scope
+                for seg in regime_periods:
+                    regime = seg['Regime']
+                    # Accept both string and numeric regime keys
+                    regime_key = next((k for k, v in regime_labels_dict.items() if v == regime or k == regime), regime)
+                    if pd.isna(regime_key) or regime_key == 'Unknown':
+                        continue
+                    color = regime_bg_colors.get(regime_key, 'rgba(200,200,200,0.10)')
+                    
+                    x0 = seg['Start']
+                    x1 = seg['End']
+                    # Ensure datetime
+                    if hasattr(x0, 'to_pydatetime'): x0 = x0.to_pydatetime()
+                    if hasattr(x1, 'to_pydatetime'): x1 = x1.to_pydatetime()
+                    
+                    shapes.append(dict(
+                        type="rect", xref="x", yref="paper",
+                        x0=x0, x1=x1,
+                        y0=0, y1=1, fillcolor=color, opacity=1.0, layer="below", line_width=0
+                    ))
+                fig.update_layout(shapes=shapes)
+                
+                # Prepare data (normalize to 0% start)
+                # The data in cum_df is cumulative return factor (e.g. 1.0, 1.1, etc.)
+                # We want percentage change (0%, 10%, etc.)
+                
+                # Strategy Trace
+                fig.add_trace(go.Scatter(
+                    x=cum_df['DateTime'],
+                    y=(cum_df['StrategyCumulative'] - 1) * 100,
+                    mode='lines',
+                    name='Strategy',
+                    line=dict(color='blue', width=2)
+                ))
+                
+                # S&P 500 Trace
+                if 'S&P 500' in cum_df.columns:
+                     fig.add_trace(go.Scatter(
+                        x=cum_df['DateTime'],
+                        y=(cum_df['S&P 500'] - 1) * 100,
+                        mode='lines',
+                        name='S&P 500',
+                        line=dict(color='gray', width=2)
+                    ))
+                
+                fig.update_layout(
+                    title={
+                        'text': 'Strategy vs S&P 500 Cumulative Return',
+                        'x': 0.5,
+                        'xanchor': 'center',
+                        'yanchor': 'top',
+                    },
+                    xaxis=dict(title='Date'),
+                    yaxis=dict(title='Cumulative Return (%)', tickformat=".0f"),
+                    hovermode='x unified',
+                    width=1200,
+                    height=700,
+                    margin=dict(l=50, r=50, t=100, b=100),
+                    legend=dict(
+                        orientation="h",
+                        yanchor="bottom",
+                        y=1.02,
+                        xanchor="right",
+                        x=1
+                    )
+                )
+                st.plotly_chart(fig, use_container_width=False)
+            
+            # 4. Strategy Trade Log
+            st.markdown("### Strategy Trade Log")
+            trade_log = strategy_results['trade_log']
+            
+            if not trade_log.empty:
+                # Reuse highlight function logic
+                def highlight_strategy_trade(row):
+                    regime_label = row.get('Regime', None)
+                    regime_num = None
+                    for k, v in regime_labels_dict.items():
+                        if v == regime_label:
+                            regime_num = k
+                            break
+                    css_rgba = regime_bg_colors.get(regime_num, '#eeeeee')
+                    
+                    # Ensure RGBA format for consistency
+                    if css_rgba.startswith('rgba'):
+                        match = re.match(r'rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)', css_rgba)
+                        if match:
+                            r,g,b,_ = match.groups()
+                            from core.constants import REGIME_BG_ALPHA
+                            color = f"rgba({r},{g},{b},{REGIME_BG_ALPHA})"
+                        else:
+                            color = f"rgba(200,200,200,{REGIME_BG_ALPHA})"
+                    else:
+                        color = '#eeeeee'
+                    return [f'background-color: {color}'] * len(row)
+
+                tab.dataframe(
+                    trade_log.style.format({
+                        'Start Date': '{:%Y-%m-%d}',
+                        'End Date': '{:%Y-%m-%d}',
+                        'Period Return': '{:.2%}',
+                        'Volatility': '{:.2%}',
+                        'Max Drawdown': '{:.2%}',
+                        'Sharpe Ratio': '{:.2f}'
+                    }).apply(highlight_strategy_trade, axis=1),
+                    use_container_width=True
+                )
+            else:
+                tab.info("No trades generated.")
+                
+        else:
+            tab.warning("Could not run backtest. Insufficient data.")
+
     else:
         from config import API_BASE_URL
         # Create proper redirection to the community page
@@ -262,7 +474,7 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
                 </svg>
             </div>
             <div style="font-weight: 300; text-align: center; margin-bottom: 1.5rem;">
-               Unlock aggregated performance metrics!
+                Unlock aggregated performance metrics!
             </div>
             <a href="{API_BASE_URL}/community/" target="_blank"
                style="background-color: #2563eb; color: white; padding: 0.75rem 2.5rem; border-radius: 0.75rem; font-weight: 300; text-decoration: none; display: inline-block; cursor: pointer;">
