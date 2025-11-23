@@ -1,0 +1,31 @@
+# Streamlit configuration to allow iframe embedding
+# This file should be placed at .streamlit/config.toml in your Streamlit app directory
+
+[logger]
+level = "error"
+
+[theme]
+base = "light"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+# Disable XSRF protection to allow iframe embedding
+enableXsrfProtection = false
+
+# Allow cross-origin requests
+enableCORS = false
+
+# Allow the app to be embedded in an iframe on the specified domains.
+frameAncestors = ["https://www.longtermtrends.net", "https://staging.longtermtrends.net"]
+
+[browser]
+# Set the server address (optional)
+# serverAddress = "asset-allocation.longtermtrends.net"
+# serverPort = 8501
+
+[global]
+# Set to false for production
+developmentMode = false
+

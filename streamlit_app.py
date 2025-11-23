@@ -3,1184 +3,430 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import time
 import plotly.graph_objects as go
-import io  # For exporting plot as image
-import itertools  # For generating regime combinations
+import matplotlib.colors as mcolors
+import re
+import concurrent.futures
+import datetime  # for default dates and cutoffs
+import hashlib
+import logging
+import os
+import tabs.all_weather  # New import
+import tabs.us_sectors  # New import
+import tabs.factor_investing  # New import
+import tabs.large_vs_small  # New import
+import tabs.cyclical_vs_defensive  # New import
+import tabs.asset_classes  # New import
+import tabs.regime  # New import
+import requests  # For making API calls
+from urllib.parse import quote  # For URL encoding
+
+from core.fetch import fetch_and_decode, decode_base64_data
+from core.processing import (
+    merge_asset_with_regimes,
+    compute_moving_average,
+    compute_growth,
+    assign_regimes,
+)
+from core.charts import plot_asset_performance_over_time, plot_metrics_bar_charts
+from core.performance import generate_aggregated_metrics
+from core.constants import (
+    asset_colors,
+    regime_bg_colors,
+    regime_legend_colors,
+    regime_labels_dict,
+    asset_list_tab2,
+    asset_list_tab3,
+    asset_list_tab4,
+    asset_list_tab5,
+    asset_list_tab6,
+    asset_list_tab7,
+    regime_definitions,
+    REGIME_BG_ALPHA,
+)
+from core.loader import load_data
+from core.asset_analysis import (
+    get_dynamic_cutoff_date_from_trade_log,
+    render_asset_analysis_tab,
+)
+
+
+# --- User Authentication ---
+from config import API_BASE_URL, DEBUG
+
+# Configure logging only for authentication
+log_dir = "logs"
+if not os.path.exists(log_dir):
+    os.makedirs(log_dir)
+
+# Create a specific logger for authentication
+auth_logger = logging.getLogger("auth")
+auth_logger.setLevel(logging.INFO)
+
+# Create file handler for authentication logs
+auth_handler = logging.FileHandler(os.path.join(log_dir, "auth.log"))
+auth_handler.setLevel(logging.INFO)
+
+# Create formatter
+auth_formatter = logging.Formatter(
+    "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+auth_handler.setFormatter(auth_formatter)
+
+# Add handler to logger
+if not auth_logger.handlers:
+    auth_logger.addHandler(auth_handler)
+
+query_params = st.query_params
+
+email = query_params["email"] if "email" in query_params else None
+auth_logger.info(f"User email from query params: {email}")
+
+# If DEBUG is true, allow all emails to access premium content
+if DEBUG:
+    st.session_state.is_premium_user = True
+    auth_logger.info(
+        f"DEBUG mode enabled - setting premium access to True for email: {email}"
+    )
+else:
+    # URL encode the email to handle special characters like +
+    encoded_email = quote(email) if email else ""
+    verify_endpoint = (
+        f"{API_BASE_URL}/community/verify-user-membership/?email={encoded_email}"
+        if API_BASE_URL
+        else f"http://localhost:8000/community/verify-user-membership?email={encoded_email}"
+    )
+    auth_logger.info(f"Original email: {email}")
+    auth_logger.info(f"URL encoded email: {encoded_email}")
+    auth_logger.info(f"Making API call to verify user membership: {verify_endpoint}")
+
+    try:
+        
+        response = requests.get(verify_endpoint, verify=False)
+        auth_logger.info(f"API response status: {response.status_code}")
+        auth_logger.debug(f"API response content: {response.text}")
+
+        response_data = response.json()
+        st.session_state.is_premium_user = response_data.get("is_premium_member", False)
+        auth_logger.info(
+            f"Extracted is_premium_member: {st.session_state.is_premium_user}"
+        )
+
+    except Exception as e:
+        auth_logger.error(f"Error during membership verification: {str(e)}")
+        st.session_state.is_premium_user = False
+        auth_logger.info("Setting premium access to False due to error")
+
+auth_logger.info(
+    f"Final user membership status - Email: {email}, Is Premium: {st.session_state.is_premium_user}"
+)
+
 
 # Set page configuration
 st.set_page_config(
-    page_title="Macroeconomic Regimes and Asset Performance",
+    page_title="The Macro Compass",
     layout="wide",
-    page_icon="📈"
+    page_icon="https://www.longtermtrends.net/static/my_app/images/FAVICON_114x114.svg",
+)
+
+# --- Add meta tags for SEO and social sharing ---
+meta_title = "The Macro Compass"
+meta_description = "The Macro Compass is a quantitative tool that helps investors navigate economic cycles. It identifies regimes (Goldilocks, Reflation, Stagflation, Deflation), analyzes historical asset performance, and simulates dynamic strategies—from \"Winner-Takes-All\" selection to advanced Walk-Forward Portfolio Optimization."
+st.markdown(
+    f"""
+    <meta name='title' content='{meta_title}'>
+    <meta name='description' content='{meta_description}'>
+    <meta property='og:title' content='{meta_title}'>
+    <meta property='og:description' content='{meta_description}'>
+    <meta property='og:type' content='website'>
+    <meta property='og:image' content='https://www.longtermtrends.net/static/my_app/images/macro-regimes-asset-allocation.png'>
+""",
+    unsafe_allow_html=True,
+)
+
+# Custom CSS to move the sidebar toggle button down
+st.markdown(
+    """
+    <style>
+    /* Shift entire sidebar header (logo spacer + hide button) downward */
+    div[data-testid="stSidebarHeader"] {
+        padding-top: 75px !important; 
+    }
+
+    /* Align the show-sidebar button (when sidebar is collapsed) */
+    div[data-testid="stSidebarCollapsedControl"] {
+        top: 70px !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 # Title and Description
-st.title("Macroeconomic Regimes and Asset Performance Analysis")
-st.write("""
-This app visualizes macroeconomic regimes based on S&P 500 and Inflation Rate data, and analyzes asset performance across different regimes.
-Select the moving average type and period for both S&P 500 and Inflation Rate independently, define custom thresholds for both derivatives,
-and explore how regimes affect asset performance over time.
-""")
-
-# Load Data Function
-@st.cache_data
-def load_data():
-    path = './processed_data/'
-    # Load S&P 500 and Inflation Rate data
-    sp_inflation_df = pd.read_csv(path + 'sp500_and_inflation_preprocessed.csv', parse_dates=['DateTime'])
-    # Load Asset time series data
-    asset_ts_df = pd.read_csv(path + 'asset_classes_preprocessed.csv', parse_dates=['DateTime'])
-    return sp_inflation_df.copy(), asset_ts_df.copy()
-
-with st.spinner('Loading data...'):
-    sp_inflation_data, asset_ts_data = load_data()
-
-# Ensure 'DateTime' is datetime type
-sp_inflation_data['DateTime'] = pd.to_datetime(sp_inflation_data['DateTime'])
-asset_ts_data['DateTime'] = pd.to_datetime(asset_ts_data['DateTime'])
+st.title("The Macro Compass")
+st.write(
+    """
+The Macro Compass is a quantitative tool that helps investors navigate economic cycles. It identifies regimes (Goldilocks, Reflation, Stagflation, Deflation), analyzes historical asset performance, and simulates dynamic strategies—from "Winner-Takes-All" selection to advanced Walk-Forward Portfolio Optimization.
+"""
+)
 
 # Sidebar User Inputs
-st.sidebar.header("User Input Parameters")
+st.sidebar.header("User Input")
+# Single moving average input for both S&P 500 and Inflation
+ma_length = st.sidebar.number_input(
+    "Moving Average Length (Months)",
+    min_value=1,
+    max_value=24,
+    value=12,
+    step=1,
+    key="ma_length",
+    help="Number of months for the moving average window for both S&P 500 and Inflation.",
+)
+sp500_n = ma_length
+inflation_n = ma_length
 
-# Tabs for S&P 500 and Inflation Rate Parameters
-param_tabs = st.sidebar.tabs(["S&P 500 Parameters", "Inflation Rate Parameters"])
+# Global checkbox for asset start override
+if "include_late_assets" not in st.session_state:
+    st.session_state["include_late_assets"] = False
+include_late_assets = st.session_state["include_late_assets"]
 
-# Initialize threshold lists
-sp500_thresholds = []
-inflation_thresholds = []
+# Checkbox for S&P 500 inflation adjustment in the sidebar
+if 'adjust_sp500_for_inflation' not in st.session_state:
+    st.session_state.adjust_sp500_for_inflation = True # Default to True
 
-# S&P 500 Parameters
-with param_tabs[0]:
-    st.subheader("S&P 500 Parameters")
-    # Moving Average Type Selection
-    sp500_ma_type = st.selectbox(
-        "Select Moving Average Type for S&P 500:",
-        options=["SMA", "EMA", "WMA"],
-        index=0,
-        help="""
-        **Simple Moving Average (SMA):** Calculates the average of the last 'n' data points.
-        
-        **Exponential Moving Average (EMA):** Gives more weight to recent data points.
-        
-        **Weighted Moving Average (WMA):** Assigns linearly increasing weights over the moving window, giving more importance to recent data.
-        """
-    )
+st.session_state.adjust_sp500_for_inflation = st.sidebar.checkbox(
+    "Adjust S&P 500 for inflation (for regime calculation)",
+    value=st.session_state.adjust_sp500_for_inflation,
+    key='adjust_sp500_for_inflation_sidebar_checkbox',
+    help="If checked, the S&P 500 series used for regime definition will be divided by CPI to get real values."
+)
 
-    # Rolling Window Size Input
-    sp500_n = st.number_input(
-        "Select n (months) for S&P 500 Moving Average:",
-        min_value=1,
-        max_value=120,
-        value=12,
-        step=1,
-        help="Enter the number of months for the moving average window for S&P 500."
-    )
 
-    # Threshold Inputs for S&P 500 MA Derivative
-    st.markdown("### Thresholds for S&P 500 MA Derivative")
-    num_sp500_thresholds = st.number_input(
-        "Number of Thresholds for S&P 500 MA Derivative:",
-        min_value=0,
-        max_value=5,
-        value=1,
-        step=1,
-        key='num_sp500_thresholds',
-        help="Specify the number of thresholds for the S&P 500 MA Derivative."
-    )
+# Data Loading & Caching
+with st.spinner("Loading data..."):
+    sp_inflation_data, asset_ts_data = load_data()
 
-    sp500_min_placeholder = st.empty()
-    sp500_max_placeholder = st.empty()
+# Determine date range
+min_date = min(
+    sp_inflation_data["DateTime"].min(), asset_ts_data["DateTime"].min()
+).date()
+max_date = max(
+    sp_inflation_data["DateTime"].max(), asset_ts_data["DateTime"].max()
+).date()
 
-    # Placeholder for thresholds
-    sp500_thresholds_inputs = []
-    for i in range(int(num_sp500_thresholds)):
-        threshold = st.number_input(
-            f"S&P 500 MA Derivative Threshold {i+1}:",
-            key=f"sp500_threshold_{i}",
-            help="Set a threshold value for the S&P 500 MA Derivative."
-        )
-        sp500_thresholds.append(threshold)
-
-# Inflation Rate Parameters
-with param_tabs[1]:
-    st.subheader("Inflation Rate Parameters")
-    # Moving Average Type Selection
-    inflation_ma_type = st.selectbox(
-        "Select Moving Average Type for Inflation Rate:",
-        options=["SMA", "EMA", "WMA"],
-        index=0,
-        help="""
-        **Simple Moving Average (SMA):** Calculates the average of the last 'n' data points.
-        
-        **Exponential Moving Average (EMA):** Gives more weight to recent data points.
-        
-        **Weighted Moving Average (WMA):** Assigns linearly increasing weights over the moving window, giving more importance to recent data.
-        """
-    )
-
-    # Rolling Window Size Input
-    inflation_n = st.number_input(
-        "Select n (months) for Inflation Rate Moving Average:",
-        min_value=1,
-        max_value=120,
-        value=12,
-        step=1,
-        help="Enter the number of months for the moving average window for Inflation Rate."
-    )
-
-    # Threshold Inputs for Inflation Rate MA Derivative
-    st.markdown("### Thresholds for Inflation Rate MA Derivative")
-    num_inflation_thresholds = st.number_input(
-        "Number of Thresholds for Inflation Rate MA Derivative:",
-        min_value=0,
-        max_value=5,
-        value=1,
-        step=1,
-        key='num_inflation_thresholds',
-        help="Specify the number of thresholds for the Inflation Rate MA Derivative."
-    )
-
-    inflation_min_placeholder = st.empty()
-    inflation_max_placeholder = st.empty()
-
-    # Placeholder for thresholds
-    for i in range(int(num_inflation_thresholds)):
-        threshold = st.number_input(
-            f"Inflation Rate MA Derivative Threshold {i+1}:",
-            key=f"inflation_threshold_{i}",
-            help="Set a threshold value for the Inflation Rate MA Derivative."
-        )
-        inflation_thresholds.append(threshold)
-
-# Data range selection
-min_date = max(sp_inflation_data['DateTime'].min(), asset_ts_data['DateTime'].min())
-max_date = min(sp_inflation_data['DateTime'].max(), asset_ts_data['DateTime'].max())
-
-start_date = st.sidebar.date_input('Start date', min_date, min_value=min_date, max_value=max_date)
-end_date = st.sidebar.date_input('End date', max_date, min_value=min_date, max_value=max_date)
-
-# Convert start_date and end_date to pd.Timestamp
-start_date = pd.to_datetime(start_date)
-end_date = pd.to_datetime(end_date)
-
+# Separate sidebar inputs
+start_date = st.sidebar.date_input(
+    "Start Date",
+    value=datetime.date(1972, 1, 31),
+    min_value=min_date,
+    max_value=max_date,
+    key="start_date",
+)
+end_date = st.sidebar.date_input(
+    "End Date", value=max_date, min_value=min_date, max_value=max_date, key="end_date"
+)
 if start_date > end_date:
-    st.sidebar.error('Error: End date must fall after start date.')
+    st.sidebar.error("Start Date must be on or before End Date")
     st.stop()
+# Debug logging
 
-# Define a color palette for regimes
-color_palette = [
-    'green', 'yellow', 'orange', 'red', 'purple', 'cyan', 'magenta', 'brown', 'pink', 'olive',
-    'blue', 'gray', 'black', 'teal', 'navy', 'maroon'
-]
+# Convert to Timestamps
+start_date, end_date = pd.to_datetime(start_date), pd.to_datetime(end_date)
+# Filter both datasets
+sp_inflation_data = sp_inflation_data[
+    (sp_inflation_data["DateTime"] >= start_date)
+    & (sp_inflation_data["DateTime"] <= end_date)
+].copy()
+asset_ts_data = asset_ts_data[
+    (asset_ts_data["DateTime"] >= start_date) & (asset_ts_data["DateTime"] <= end_date)
+].copy()
 
-# Caching dynamic computations
-@st.cache_data
-def compute_moving_average(data, window_size, ma_type='SMA'):
-    if ma_type == 'SMA':
-        return data.rolling(window=window_size).mean()
-    elif ma_type == 'EMA':
-        return data.ewm(span=window_size, adjust=False).mean()
-    elif ma_type == 'WMA':
-        # Compute WMA
-        weights = np.arange(1, window_size + 1)
-        def wma(x):
-            return np.dot(x, weights) / weights.sum()
-        return data.rolling(window=window_size).apply(wma, raw=True)
+
+# --- Apply S&P 500 Inflation Adjustment if selected ---
+# The key used here must match the key of the checkbox in the sidebar
+if st.session_state.get('adjust_sp500_for_inflation_sidebar_checkbox', False):
+    if 'CPI' in sp_inflation_data.columns and not sp_inflation_data['CPI'].dropna().empty: # Check if there is ANY non-NaN CPI data
+        if 'S&P 500' in sp_inflation_data.columns and not sp_inflation_data['S&P 500'].isnull().all():
+            # Forward-fill the CPI series. This uses the last known CPI for recent S&P 500 dates
+            # where current CPI might be NaN due to data lag.
+            cpi_series_filled = sp_inflation_data['CPI'].ffill()
+            # After forward-filling, replace any 0s with NaN to avoid division by zero.
+            # This is a safeguard in case 0 is a valid reported CPI value (unlikely for broad indices) or if ffill propagates a 0.
+            cpi_series_filled = cpi_series_filled.replace(0, np.nan)
+
+            # Check if the forward-filled CPI series has any valid (non-NaN) data to use for adjustment.
+            if not cpi_series_filled.dropna().empty:
+                sp_inflation_data['S&P 500 Original (Nominal)'] = sp_inflation_data['S&P 500'].copy()
+                sp_inflation_data['S&P 500'] = sp_inflation_data['S&P 500'] / cpi_series_filled
+
+            else:
+                st.warning("Cannot adjust S&P 500 for inflation: Forward-filled CPI series resulted in no valid data (e.g., all zeros or NaNs). Using unadjusted S&P 500.")
+        else:
+            st.warning("Cannot adjust S&P 500 for inflation: 'S&P 500' data is missing or empty. Using unadjusted S&P 500.")
     else:
-        raise ValueError("Unsupported moving average type.")
+        st.warning("Cannot adjust S&P 500 for inflation: 'CPI' data is missing, empty, or contains no valid numbers. Using unadjusted S&P 500.")
+else:
+    # Ensure the original S&P 500 is used if adjustment is not selected or was previously applied
+    if 'S&P 500 Original (Nominal)' in sp_inflation_data.columns:
+        sp_inflation_data['S&P 500'] = sp_inflation_data['S&P 500 Original (Nominal)'].copy()
+        # Optionally remove the temporary column if no longer needed, 
+        # but it's good to keep it if the user might toggle the checkbox back and forth.
+        # del sp_inflation_data['S&P 500 Original (Nominal)'] 
 
-@st.cache_data
-def compute_derivative(ma_data, method='difference'):
-    if method == 'difference':
-        return ma_data.diff()
-    elif method == 'percentage':
-        return ma_data.pct_change()
-    else:
-        raise ValueError("Unsupported derivative calculation method.")
 
-@st.cache_data
-def get_filtered_data(sp_inflation_df, asset_ts_df, start_date, end_date):
-    # Filter data by date range
-    sp_inflation_filtered = sp_inflation_df[
-        (sp_inflation_df['DateTime'] >= start_date) & (sp_inflation_df['DateTime'] <= end_date)
-    ].copy()
-    
-    asset_ts_filtered = asset_ts_df[
-        (asset_ts_df['DateTime'] >= start_date) & (asset_ts_df['DateTime'] <= end_date)
-    ].copy()
-    
-    return sp_inflation_filtered, asset_ts_filtered
 
-# Filter data based on date range
-with st.spinner('Filtering data...'):
-    sp_inflation_filtered, asset_ts_filtered = get_filtered_data(
-        sp_inflation_data,
-        asset_ts_data,
-        start_date,
-        end_date
+# --- Logging for Moving Average Computation ---
+t0 = time.time()
+with st.spinner("Computing Moving Averages..."):
+    sp_inflation_data["S&P 500 MA"] = compute_moving_average(
+        sp_inflation_data["S&P 500"], window_size=sp500_n
+    )
+    sp_inflation_data["Inflation Rate MA"] = compute_moving_average(
+        sp_inflation_data["Inflation Rate"], window_size=inflation_n
     )
 
-# Compute Moving Averages
-with st.spinner('Computing Moving Averages...'):
-    sp_inflation_filtered['S&P 500 MA'] = compute_moving_average(
-        sp_inflation_filtered['S&P 500'], window_size=sp500_n, ma_type=sp500_ma_type
+    # Compute moving-average-derived cutoff date
+    ma_start_date = (
+        sp_inflation_data.loc[sp_inflation_data["S&P 500 MA"].notna(), "DateTime"]
+        .min()
+        .date()
     )
-    sp_inflation_filtered['Inflation Rate MA'] = compute_moving_average(
-        sp_inflation_filtered['Inflation Rate'], window_size=inflation_n, ma_type=inflation_ma_type
+    st.session_state["ma_start_date"] = ma_start_date
+t1 = time.time()
+
+
+# --- Logging for Growth Computation ---
+t0 = time.time()
+with st.spinner("Computing Growth..."):
+    sp_inflation_data["S&P 500 MA Growth"] = compute_growth(
+        sp_inflation_data["S&P 500 MA"]
+    )
+    sp_inflation_data["Inflation Rate MA Growth"] = compute_growth(
+        sp_inflation_data["Inflation Rate MA"]
     )
 
-# Compute Derivatives
-with st.spinner('Computing Derivatives...'):
-    sp_inflation_filtered['S&P 500 MA Derivative'] = compute_derivative(
-        sp_inflation_filtered['S&P 500 MA'], method='difference'
-    )
-    sp_inflation_filtered['Inflation Rate MA Derivative'] = compute_derivative(
-        sp_inflation_filtered['Inflation Rate MA'], method='difference'
-    )
+    # --- DEBUG PRINTS FOR GROWTH COLUMNS ---
 
-# Now that we have the derivatives, we can get min and max values
-sp500_deriv = sp_inflation_filtered['S&P 500 MA Derivative'].dropna()
-inflation_deriv = sp_inflation_filtered['Inflation Rate MA Derivative'].dropna()
 
-sp500_min = float(sp500_deriv.min())
-sp500_max = float(sp500_deriv.max())
-inflation_min = float(inflation_deriv.min())
-inflation_max = float(inflation_deriv.max())
 
-# Update placeholders with min and max values
-with param_tabs[0]:
-    sp500_min_placeholder.markdown(f"Minimum S&P 500 MA Derivative: **{sp500_min:.4f}**")
-    sp500_max_placeholder.markdown(f"Maximum S&P 500 MA Derivative: **{sp500_max:.4f}**")
-with param_tabs[1]:
-    inflation_min_placeholder.markdown(f"Minimum Inflation Rate MA Derivative: **{inflation_min:.4f}**")
-    inflation_max_placeholder.markdown(f"Maximum Inflation Rate MA Derivative: **{inflation_max:.4f}**")
 
-# Validate thresholds and sort them
-sp500_thresholds = sorted([t for t in sp500_thresholds if sp500_min <= t <= sp500_max])
-inflation_thresholds = sorted([t for t in inflation_thresholds if inflation_min <= t <= inflation_max])
+    # --- DO NOT DROP ROWS WITH NANs IN MA OR GROWTH COLUMNS BEFORE REGIME ASSIGNMENT OR PLOTTING (MATCH OLD BEHAVIOR) ---
+    # sp_inflation_data = sp_inflation_data.dropna(subset=[
+    #     'S&P 500 MA', 'Inflation Rate MA', 'S&P 500 MA Growth', 'Inflation Rate MA Growth'
+    # ]).copy()
+    # print("DEBUG: After dropna, sp_inflation_data shape:", sp_inflation_data.shape)
+t1 = time.time()
 
-# Add min and max to thresholds
-sp500_intervals = [sp500_min] + sp500_thresholds + [sp500_max]
-inflation_intervals = [inflation_min] + inflation_thresholds + [inflation_max]
 
-# Generate regime combinations
-regime_combinations = list(itertools.product(
-    zip(sp500_intervals[:-1], sp500_intervals[1:]),
-    zip(inflation_intervals[:-1], inflation_intervals[1:])
-))
+# Now that we have the growth, we can get min and max values
+sp500_growth = sp_inflation_data["S&P 500 MA Growth"].dropna()
+inflation_growth = sp_inflation_data["Inflation Rate MA Growth"].dropna()
 
-# Create regime definitions
-regime_definitions = []
-for idx, ((sp500_lower, sp500_upper), (inflation_lower, inflation_upper)) in enumerate(regime_combinations):
-    regime_definitions.append({
-        'Regime': idx + 1,
-        'S&P 500 Lower': sp500_lower,
-        'S&P 500 Upper': sp500_upper,
-        'Inflation Lower': inflation_lower,
-        'Inflation Upper': inflation_upper,
-        'Label': f"Regime {idx + 1}"
-    })
+sp500_min = float(sp500_growth.min())
+sp500_max = float(sp500_growth.max())
+inflation_min = float(inflation_growth.min())
+inflation_max = float(inflation_growth.max())
 
-# Assign colors and labels to regimes
-regime_colors = {}
-regime_labels_dict = {}
-for i, regime in enumerate(regime_definitions):
-    regime_num = regime['Regime']
-    color = color_palette[i % len(color_palette)]
-    regime_colors[regime_num] = color
-    regime_labels_dict[regime_num] = regime['Label']
+# --- Logging for Regime Assignment ---
+t0 = time.time()
+with st.spinner("Assigning Regimes..."):
+    sp_inflation_data = assign_regimes(sp_inflation_data, regime_definitions)
 
-# Function to assign regimes based on thresholds
-@st.cache_data
-def assign_regimes(sp_inflation_df, regime_definitions):
-    # Initialize Regime column
-    sp_inflation_df['Regime'] = np.nan
+t1 = time.time()
 
-    # Iterate over regimes and assign regime numbers
-    for regime in regime_definitions:
-        mask = (
-            (sp_inflation_df['S&P 500 MA Derivative'] >= regime['S&P 500 Lower']) &
-            (sp_inflation_df['S&P 500 MA Derivative'] < regime['S&P 500 Upper']) &
-            (sp_inflation_df['Inflation Rate MA Derivative'] >= regime['Inflation Lower']) &
-            (sp_inflation_df['Inflation Rate MA Derivative'] < regime['Inflation Upper'])
-        )
-        sp_inflation_df.loc[mask, 'Regime'] = regime['Regime']
-    return sp_inflation_df
-
-# Assign Regimes
-with st.spinner('Assigning Regimes...'):
-    sp_inflation_filtered = assign_regimes(sp_inflation_filtered, regime_definitions)
 
 # Handle any NaN regimes (should not happen)
-sp_inflation_filtered['Regime'] = sp_inflation_filtered['Regime'].fillna('Unknown')
-if 'Unknown' in sp_inflation_filtered['Regime'].unique():
-    regime_colors['Unknown'] = 'lightgrey'
-    regime_labels_dict['Unknown'] = 'Unknown'
+sp_inflation_data["Regime"] = sp_inflation_data["Regime"].fillna("Unknown")
 
-# Tabs for different analyses
-tabs = st.tabs(["Regime Visualization", "Asset Performance Over Time", "Performance Metrics per Regime"])
+# --- Logging for Tab Rendering ---
+t0 = time.time()
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+tab_objs = st.tabs(
+    [
+        "Regime Visualization",
+        "Asset Classes",
+        "Large vs. Small Cap",
+        "Cyclical vs. Defensive",
+        "US Sectors",
+        "Factor Investing",
+        "All-Weather Portfolio",
+    ]
+)
+t1 = time.time()
 
 
 # Tab 1: Regime Visualization
-with tabs[0]:
-    st.subheader("Regime Visualization")
-    
-    # Checkboxes to show/hide curves
-    show_sp500_ma = st.checkbox(f"Show S&P 500 {sp500_ma_type} ({sp500_n}m)", value=True, key='regime_sp500_ma')
-    show_inflation_ma = st.checkbox(f"Show Inflation Rate {inflation_ma_type} ({inflation_n}m)", value=True, key='regime_inflation_ma')
-    show_sp500 = st.checkbox("Show S&P 500", value=False, key='regime_sp500')
-    show_inflation = st.checkbox("Show Inflation Rate", value=False, key='regime_inflation')
-    
-    # Checkboxes to toggle log scales
-    log_scale_sp500 = st.checkbox("Log Scale for S&P 500 Axis", value=False, key='regime_log_sp500')
-    log_scale_inflation_rate = st.checkbox("Log Scale for Inflation Rate Axis", value=False, key='regime_log_inflation')
-    
-    # Initialize the plot
-    fig = go.Figure()
-    
-    # Add shaded regions for regimes (updated to handle continuous periods)
-    # Identify where the regime changes
-    sp_inflation_filtered['Regime_Change'] = (sp_inflation_filtered['Regime'] != sp_inflation_filtered['Regime'].shift()).cumsum()
+import tabs.regime
 
-    # Group by 'Regime' and 'Regime_Change' to get continuous periods
-    grouped = sp_inflation_filtered.groupby(['Regime', 'Regime_Change'])
+with tab_objs[0]:
+    tabs.regime.render(tab_objs[0], sp_inflation_data)
 
-    # Collect regime periods
-    regime_periods = []
-    for (regime, _), group in grouped:
-        color = regime_colors.get(regime, 'grey')
-        start_date_regime = group['DateTime'].iloc[0]
-        end_date_regime = group['DateTime'].iloc[-1]
-        regime_periods.append({
-            'Regime': regime,
-            'Start Date': start_date_regime,
-            'End Date': end_date_regime
-        })
 
-    # Sort regime periods by start date
-    regime_periods_df = pd.DataFrame(regime_periods)
-    regime_periods_df = regime_periods_df.sort_values('Start Date').reset_index(drop=True)
 
-    # Adjust end dates to be one day before the next regime's start date
-    for i in range(len(regime_periods_df)):
-        start_date_regime = regime_periods_df.loc[i, 'Start Date']
-        regime = regime_periods_df.loc[i, 'Regime']
-        color = regime_colors.get(regime, 'grey')
-        if i < len(regime_periods_df) - 1:
-            # Set end date to one day before the next regime's start date
-            end_date_regime = regime_periods_df.loc[i+1, 'Start Date'] - pd.Timedelta(days=1)
-        else:
-            # For the last regime, set end date to the maximum date
-            end_date_regime = sp_inflation_filtered['DateTime'].max()
-        # Ensure end_date_regime is not before start_date_regime
-        if end_date_regime < start_date_regime:
-            end_date_regime = start_date_regime
-        # Add vrect for this regime
-        fig.add_vrect(
-            x0=start_date_regime,
-            x1=end_date_regime,
-            fillcolor=color,
-            opacity=0.3,
-            layer="below",
-            line_width=0
-        )
 
-    # Add traces based on user selection
-    if show_sp500_ma:
-        customdata = np.stack((
-            sp_inflation_filtered['Regime'].map(regime_labels_dict),
-            sp_inflation_filtered['S&P 500'],
-            sp_inflation_filtered['S&P 500 MA'],
-            sp_inflation_filtered['Inflation Rate'],
-            sp_inflation_filtered['Inflation Rate MA']
-        ), axis=-1)
-        fig.add_trace(go.Scatter(
-            x=sp_inflation_filtered['DateTime'],
-            y=sp_inflation_filtered['S&P 500 MA'],
-            mode='lines',
-            name=f'S&P 500 {sp500_ma_type} ({sp500_n}m)',
-            line=dict(color='blue'),
-            yaxis='y1',
-            customdata=customdata,
-            hovertemplate=(
-                'Date: %{x|%Y-%m-%d}<br>' +
-                'Regime: %{customdata[0]}<br>' +
-                'S&P 500: %{customdata[1]:.2f}<br>' +
-                f'S&P 500 {sp500_ma_type}: ' + '%{customdata[2]:.2f}<br>' +
-                'Inflation Rate: %{customdata[3]:.2f}<br>' +
-                f'Inflation Rate {inflation_ma_type}: ' + '%{customdata[4]:.2f}<extra></extra>'
-            )
-        ))
-    
-    if show_inflation_ma:
-        customdata = np.stack((
-            sp_inflation_filtered['Regime'].map(regime_labels_dict),
-            sp_inflation_filtered['S&P 500'],
-            sp_inflation_filtered['S&P 500 MA'],
-            sp_inflation_filtered['Inflation Rate'],
-            sp_inflation_filtered['Inflation Rate MA']
-        ), axis=-1)
-        fig.add_trace(go.Scatter(
-            x=sp_inflation_filtered['DateTime'],
-            y=sp_inflation_filtered['Inflation Rate MA'],
-            mode='lines',
-            name=f'Inflation Rate {inflation_ma_type} ({inflation_n}m)',
-            line=dict(color='red'),
-            yaxis='y2',
-            customdata=customdata,
-            hovertemplate=(
-                'Date: %{x|%Y-%m-%d}<br>' +
-                'Regime: %{customdata[0]}<br>' +
-                'S&P 500: %{customdata[1]:.2f}<br>' +
-                f'S&P 500 {sp500_ma_type}: ' + '%{customdata[2]:.2f}<br>' +
-                'Inflation Rate: %{customdata[3]:.2f}<br>' +
-                f'Inflation Rate {inflation_ma_type}: ' + '%{customdata[4]:.2f}<extra></extra>'
-            )
-        ))
-    
-    if show_sp500:
-        customdata = np.stack((
-            sp_inflation_filtered['Regime'].map(regime_labels_dict),
-            sp_inflation_filtered['S&P 500'],
-            sp_inflation_filtered['S&P 500 MA'],
-            sp_inflation_filtered['Inflation Rate'],
-            sp_inflation_filtered['Inflation Rate MA']
-        ), axis=-1)
-        fig.add_trace(go.Scatter(
-            x=sp_inflation_filtered['DateTime'],
-            y=sp_inflation_filtered['S&P 500'],
-            mode='lines',
-            name='S&P 500',
-            line=dict(color='blue', dash='dot'),
-            yaxis='y1',
-            customdata=customdata,
-            hovertemplate=(
-                'Date: %{x|%Y-%m-%d}<br>' +
-                'Regime: %{customdata[0]}<br>' +
-                'S&P 500: %{customdata[1]:.2f}<br>' +
-                f'S&P 500 {sp500_ma_type}: ' + '%{customdata[2]:.2f}<br>' +
-                'Inflation Rate: %{customdata[3]:.2f}<br>' +
-                f'Inflation Rate {inflation_ma_type}: ' + '%{customdata[4]:.2f}<extra></extra>'
-            )
-        ))
-    
-    if show_inflation:
-        customdata = np.stack((
-            sp_inflation_filtered['Regime'].map(regime_labels_dict),
-            sp_inflation_filtered['S&P 500'],
-            sp_inflation_filtered['S&P 500 MA'],
-            sp_inflation_filtered['Inflation Rate'],
-            sp_inflation_filtered['Inflation Rate MA']
-        ), axis=-1)
-        fig.add_trace(go.Scatter(
-            x=sp_inflation_filtered['DateTime'],
-            y=sp_inflation_filtered['Inflation Rate'],
-            mode='lines',
-            name='Inflation Rate',
-            line=dict(color='red', dash='dot'),
-            yaxis='y2',
-            customdata=customdata,
-            hovertemplate=(
-                'Date: %{x|%Y-%m-%d}<br>' +
-                'Regime: %{customdata[0]}<br>' +
-                'S&P 500: %{customdata[1]:.2f}<br>' +
-                f'S&P 500 {sp500_ma_type}: ' + '%{customdata[2]:.2f}<br>' +
-                'Inflation Rate: %{customdata[3]:.2f}<br>' +
-                f'Inflation Rate {inflation_ma_type}: ' + '%{customdata[4]:.2f}<extra></extra>'
-            )
-        ))
-    
-    # Update layout with optional log scales
-    fig.update_layout(
-        title=f'Moving Averages of S&P 500 and Inflation Rate with Defined Regimes',
-        xaxis=dict(title='Date'),
-        yaxis=dict(
-            title='S&P 500',
-            titlefont=dict(color='blue'),
-            tickfont=dict(color='blue'),
-            side='left',
-            type='log' if log_scale_sp500 else 'linear'
-        ),
-        yaxis2=dict(
-            title='Inflation Rate',
-            titlefont=dict(color='red'),
-            tickfont=dict(color='red'),
-            overlaying='y',
-            side='right',
-            type='log' if log_scale_inflation_rate else 'linear'
-        ),
-        hovermode='x unified',
-        width=1200,
-        height=700,
-        margin=dict(l=50, r=50, t=100, b=100),
-        hoverlabel=dict(
-            bgcolor="white",
-            font_size=12,
-            font_family="Arial",
-            font_color="black"
-        )
+# --- Merge asset data with regime data ---
+merged_asset_data_metrics = merge_asset_with_regimes(asset_ts_data, sp_inflation_data)
+
+
+# Tab 2: Asset Classes
+with tab_objs[1]:
+    tabs.asset_classes.render(
+        tab_objs[1],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    # Display the plot
-    st.plotly_chart(fig, use_container_width=False)
-    
-    # Create Curve Legend under the graph
-    st.markdown("### Curve Legend")
-    curve_legend_html = "<ul style='list-style-type:none;'>"
-    
-    if show_sp500_ma:
-        curve_legend_html += f"<li><span style='color:blue;'>■</span> S&P 500 {sp500_ma_type} ({sp500_n}m)</li>"
-    if show_inflation_ma:
-        curve_legend_html += f"<li><span style='color:red;'>■</span> Inflation Rate {inflation_ma_type} ({inflation_n}m)</li>"
-    if show_sp500:
-        curve_legend_html += f"<li><span style='border-bottom: 2px dashed blue; display:inline-block; width:15px; margin-right:5px;'></span> S&P 500</li>"
-    if show_inflation:
-        curve_legend_html += f"<li><span style='border-bottom: 2px dashed red; display:inline-block; width:15px; margin-right:5px;'></span> Inflation Rate</li>"
-    
-    curve_legend_html += "</ul>"
-    st.markdown(curve_legend_html, unsafe_allow_html=True)
-    
-    # Create Regime Legend under the graph with regime definitions
-    st.markdown("### Regime Legend with Definitions")
-    regime_legend_html = "<ul style='list-style-type:none;'>"
-    
-    # Add numeric regimes
-    for regime_num in sorted(regime_labels_dict.keys(), key=lambda x: int(x) if x != 'Unknown' else float('inf')):
-        color = regime_colors.get(regime_num, 'grey')
-        label = regime_labels_dict.get(regime_num, 'Unknown')
-        if regime_num != 'Unknown':
-            # Get the regime definition
-            regime_def = next((regime for regime in regime_definitions if regime['Regime'] == regime_num), None)
-            if regime_def:
-                sp500_lower = regime_def['S&P 500 Lower']
-                sp500_upper = regime_def['S&P 500 Upper']
-                inflation_lower = regime_def['Inflation Lower']
-                inflation_upper = regime_def['Inflation Upper']
-                definition = f"S&P 500 MA Derivative: [{sp500_lower:.4f}, {sp500_upper:.4f}), Inflation Rate MA Derivative: [{inflation_lower:.4f}, {inflation_upper:.4f})"
-            else:
-                definition = "Definition not found"
-        else:
-            definition = "Unknown"
-        
-        regime_legend_html += f"<li><span style='background-color:{color}; width:15px; height:15px; display:inline-block; margin-right:5px;'></span> {label} - {definition}</li>"
-    
-    regime_legend_html += "</ul>"
-    st.markdown(regime_legend_html, unsafe_allow_html=True)
-    
-    # Export plot as image
-    buffer = io.BytesIO()
-    fig.write_image(buffer, format='png')
-    st.download_button(
-        label="Download Plot as PNG",
-        data=buffer,
-        file_name='regime_plot.png',
-        mime='image/png'
+
+# Tab 6: Factor Investing
+with tab_objs[5]:
+    tabs.factor_investing.render(
+        tab_objs[5],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    # Provide a download button for the regime data
-    regime_download_df = sp_inflation_filtered[['DateTime', 'Regime']].copy()
-    regime_download_df['Regime Label'] = regime_download_df['Regime'].map(regime_labels_dict)
-    csv = regime_download_df.to_csv(index=False)
-    st.download_button(
-        label="Download Regime Data as CSV",
-        data=csv,
-        file_name='regime_data.csv',
-        mime='text/csv',
+
+# Tab 3: Large vs. Small Cap
+with tab_objs[2]:
+    tabs.large_vs_small.render(
+        tab_objs[2],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    # Add Regime Diagrams under the legends
-    st.markdown("## Regime Diagrams")
-    
-    ### Diagram 1: 2D Scatter Plot of Derivative Values with Regime Boundaries
-    st.markdown("### 1. 2D Scatter Plot of Derivative Values with Regime Boundaries")
-    
-    # Prepare data for plotting
-    derivative_df = sp_inflation_filtered[['DateTime', 'S&P 500 MA Derivative', 'Inflation Rate MA Derivative', 'Regime']].dropna()
-    derivative_df['Regime Label'] = derivative_df['Regime'].map(regime_labels_dict)
-    
-    # Create the scatter plot
-    scatter_fig = go.Figure()
-    
-    for regime in derivative_df['Regime'].unique():
-        regime_data = derivative_df[derivative_df['Regime'] == regime]
-        regime_label = regime_labels_dict.get(regime, 'Unknown')
-        color = regime_colors.get(regime, 'grey')
-    
-        scatter_fig.add_trace(go.Scatter(
-            x=regime_data['S&P 500 MA Derivative'],
-            y=regime_data['Inflation Rate MA Derivative'],
-            mode='markers',
-            name=regime_label,
-            marker=dict(color=color),
-            customdata=np.stack((regime_data['DateTime'],), axis=-1),
-            hovertemplate=(
-                'Date: %{customdata[0]|%Y-%m-%d}<br>' +
-                'S&P 500 MA Derivative: %{x:.4f}<br>' +
-                'Inflation Rate MA Derivative: %{y:.4f}<br>' +
-                'Regime: ' + str(regime_label) + '<extra></extra>'
-            )
-        ))
-    
-    # Add regime boundaries
-    # Add vertical lines for S&P 500 thresholds
-    for threshold in sp500_thresholds:
-        scatter_fig.add_shape(
-            type="line",
-            x0=threshold,
-            y0=inflation_min,
-            x1=threshold,
-            y1=inflation_max,
-            line=dict(color="black", dash="dash")
-        )
-    # Add horizontal lines for Inflation Rate thresholds
-    for threshold in inflation_thresholds:
-        scatter_fig.add_shape(
-            type="line",
-            x0=sp500_min,
-            y0=threshold,
-            x1=sp500_max,
-            y1=threshold,
-            line=dict(color="black", dash="dash")
-        )
-    
-    # Update layout
-    scatter_fig.update_layout(
-        xaxis_title='S&P 500 MA Derivative',
-        yaxis_title='Inflation Rate MA Derivative',
-        title='Scatter Plot of Derivatives with Regime Boundaries',
-        legend_title='Regime',
-        width=800,
-        height=600,
+
+# Tab 4: Cyclical vs. Defensive
+with tab_objs[3]:
+    tabs.cyclical_vs_defensive.render(
+        tab_objs[3],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    st.plotly_chart(scatter_fig)
-    
-    ### Diagram 2: Interactive Heatmap of Derivative Density with Regime Boundaries
-    st.markdown("### 2. Interactive Heatmap of Derivative Density with Regime Boundaries")
-    
-    # Create 2D histogram
-    heatmap_fig = go.Figure()
-    
-    heatmap_fig.add_trace(go.Histogram2d(
-        x=derivative_df['S&P 500 MA Derivative'],
-        y=derivative_df['Inflation Rate MA Derivative'],
-        colorscale='Viridis',
-        reversescale=True,
-        xbins=dict(
-            start=sp500_min,
-            end=sp500_max,
-            size=(sp500_max - sp500_min)/50  # Adjust bin size as needed
-        ),
-        ybins=dict(
-            start=inflation_min,
-            end=inflation_max,
-            size=(inflation_max - inflation_min)/50
-        ),
-        colorbar=dict(title='Density')
-    ))
-    
-    # Add regime boundaries
-    for threshold in sp500_thresholds:
-        heatmap_fig.add_shape(
-            type="line",
-            x0=threshold,
-            y0=inflation_min,
-            x1=threshold,
-            y1=inflation_max,
-            line=dict(color="white", dash="dash")
-        )
-    for threshold in inflation_thresholds:
-        heatmap_fig.add_shape(
-            type="line",
-            x0=sp500_min,
-            y0=threshold,
-            x1=sp500_max,
-            y1=threshold,
-            line=dict(color="white", dash="dash")
-        )
-    
-    heatmap_fig.update_layout(
-        xaxis_title='S&P 500 MA Derivative',
-        yaxis_title='Inflation Rate MA Derivative',
-        title='Heatmap of Derivative Density with Regime Boundaries',
-        width=800,
-        height=600,
+
+# Tab 5: US Sectors
+with tab_objs[4]:
+    import tabs.us_sectors
+
+    tabs.us_sectors.render(
+        tab_objs[4],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    st.plotly_chart(heatmap_fig)
-    
-    ### Diagram 3: Threshold Distribution Histograms
-    st.markdown("### 3. Threshold Distribution Histograms")
-    
-    # Histogram for S&P 500 MA Derivative
-    st.markdown("#### S&P 500 MA Derivative Distribution")
-    sp500_hist_fig = go.Figure()
-    
-    sp500_hist_fig.add_trace(go.Histogram(
-        x=derivative_df['S&P 500 MA Derivative'],
-        nbinsx=50,
-        marker_color='blue',
-        opacity=0.7,
-        name='S&P 500 MA Derivative'
-    ))
-    
-    # Add vertical lines for thresholds
-    for threshold in sp500_thresholds:
-        sp500_hist_fig.add_vline(
-            x=threshold,
-            line=dict(color='red', dash='dash'),
-            annotation_text=f"{threshold:.4f}",
-            annotation_position="top left"
-        )
-    
-    sp500_hist_fig.update_layout(
-        xaxis_title='S&P 500 MA Derivative',
-        yaxis_title='Count',
-        width=800,
-        height=400,
-        showlegend=False
+
+# Tab 7: All-Weather Portfolio
+with tab_objs[6]:
+    tabs.all_weather.render(
+        tab_objs[6],
+        asset_ts_data=asset_ts_data,
+        sp_inflation_data=sp_inflation_data,
+        session_state=st.session_state,
+        merged_asset_data_metrics=merged_asset_data_metrics,
     )
-    
-    st.plotly_chart(sp500_hist_fig)
-    
-    # Histogram for Inflation Rate MA Derivative
-    st.markdown("#### Inflation Rate MA Derivative Distribution")
-    inflation_hist_fig = go.Figure()
-    
-    inflation_hist_fig.add_trace(go.Histogram(
-        x=derivative_df['Inflation Rate MA Derivative'],
-        nbinsx=50,
-        marker_color='green',
-        opacity=0.7,
-        name='Inflation Rate MA Derivative'
-    ))
-    
-    # Add vertical lines for thresholds
-    for threshold in inflation_thresholds:
-        inflation_hist_fig.add_vline(
-            x=threshold,
-            line=dict(color='red', dash='dash'),
-            annotation_text=f"{threshold:.4f}",
-            annotation_position="top left"
-        )
-    
-    inflation_hist_fig.update_layout(
-        xaxis_title='Inflation Rate MA Derivative',
-        yaxis_title='Count',
-        width=800,
-        height=400,
-        showlegend=False
-    )
-    
-    st.plotly_chart(inflation_hist_fig)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# Function to adjust prices for inflation (ensure this is defined before Tabs 2 and 3)
-def adjust_prices_for_inflation(df, price_columns, cpi_column='CPI'):
-    base_cpi = df[cpi_column].iloc[0]
-    for col in price_columns:
-        df[f'{col}_Adjusted'] = df[col] * (base_cpi / df[cpi_column])
-    return df
-
-# Sidebar for Asset Settings (ensure this is before Tabs 2 and 3 so that 'selected_assets' and 'adjust_for_inflation' are accessible)
-st.sidebar.header("Asset Settings")
-# Sidebar Asset Selection
-asset_options = list(asset_ts_data.columns)
-asset_options.remove('DateTime')
-selected_assets = st.sidebar.multiselect("Select Assets to Display:", asset_options, default=['Gold', 'Bonds'])
-# Checkbox for inflation adjustment
-adjust_for_inflation = st.sidebar.checkbox("Adjust Prices for Inflation (CPI)", value=False)
-
-# Tab 2: Asset Performance Over Time
-with tabs[1]:
-    st.subheader("Asset Performance Over Time")
-    
-    # Add checkbox for log scale within the tab (this is fine)
-    log_scale_normalized = st.checkbox(
-        "Log Scale for Normalized Prices", value=False, key='log_scale_normalized'
-    )
-    
-    # Check if assets are selected
-    if not selected_assets:
-        st.warning("Please select at least one asset to display.")
-    else:
-        # Merge asset data with regimes
-        @st.cache_data
-        def merge_asset_with_regimes(asset_ts_df, sp_inflation_df):
-            merged = pd.merge(
-                asset_ts_df,
-                sp_inflation_df[['DateTime', 'Regime', 'CPI']],
-                on='DateTime',
-                how='left'
-            )
-            return merged
-        
-        with st.spinner('Merging asset data with regimes...'):
-            merged_asset_data = merge_asset_with_regimes(asset_ts_filtered, sp_inflation_filtered)
-        
-        # Adjust asset prices for inflation if checkbox is checked
-        if adjust_for_inflation:
-            # Adjust prices
-            price_columns = selected_assets  # List of asset columns to adjust
-            merged_asset_data = adjust_prices_for_inflation(merged_asset_data, price_columns, cpi_column='CPI')
-        
-        # Add 'Regime' to asset data and fill NaN values
-        merged_asset_data['Regime'] = merged_asset_data['Regime'].fillna('Unknown')
-        
-        # Initialize the plot
-        fig2 = go.Figure()
-        
-        # Add shaded regions for regimes (updated to handle continuous periods)
-        # Identify where the regime changes
-        merged_asset_data['Regime_Change'] = (merged_asset_data['Regime'] != merged_asset_data['Regime'].shift()).cumsum()
-    
-        # Group by 'Regime' and 'Regime_Change' to get continuous periods
-        grouped = merged_asset_data.groupby(['Regime', 'Regime_Change'])
-    
-        # Collect regime periods
-        regime_periods = []
-        for (regime, _), group in grouped:
-            if regime == 'Unknown':
-                continue
-            color = regime_colors.get(regime, 'grey')
-            start_date_regime = group['DateTime'].iloc[0]
-            end_date_regime = group['DateTime'].iloc[-1]
-            regime_periods.append({
-                'Regime': regime,
-                'Start Date': start_date_regime,
-                'End Date': end_date_regime
-            })
-    
-        # Sort regime periods by start date
-        regime_periods_df = pd.DataFrame(regime_periods)
-        regime_periods_df = regime_periods_df.sort_values('Start Date').reset_index(drop=True)
-    
-        # Adjust end dates to be one day before the next regime's start date
-        for i in range(len(regime_periods_df)):
-            start_date_regime = regime_periods_df.loc[i, 'Start Date']
-            regime = regime_periods_df.loc[i, 'Regime']
-            color = regime_colors.get(regime, 'grey')
-            if i < len(regime_periods_df) - 1:
-                # Set end date to one day before the next regime's start date
-                end_date_regime = regime_periods_df.loc[i+1, 'Start Date'] - pd.Timedelta(days=1)
-            else:
-                # For the last regime, set end date to the maximum date
-                end_date_regime = merged_asset_data['DateTime'].max()
-            # Ensure end_date_regime is not before start_date_regime
-            if end_date_regime < start_date_regime:
-                end_date_regime = start_date_regime
-            # Add vrect for this regime
-            fig2.add_vrect(
-                x0=start_date_regime,
-                x1=end_date_regime,
-                fillcolor=color,
-                opacity=0.3,
-                layer="below",
-                line_width=0
-            )
-        
-        # Add asset traces
-        for asset in selected_assets:
-            # Use adjusted prices if the checkbox is checked
-            price_column = f'{asset}_Adjusted' if adjust_for_inflation else asset
-            asset_data = merged_asset_data[['DateTime', price_column, 'Regime']].copy()
-            asset_data = asset_data.dropna(subset=[price_column]).copy()
-            asset_data['Regime'] = asset_data['Regime'].fillna('Unknown')
-        
-            if asset_data.empty:
-                st.warning(f"No data available for asset {asset} in the selected date range.")
-                continue
-        
-            # Store actual prices
-            asset_data['Actual Price'] = asset_data[price_column]
-        
-            # Normalize prices so that the first valid point is 100
-            first_valid_value = asset_data[price_column].iloc[0]
-            asset_data['Normalized Price'] = (asset_data[price_column] / first_valid_value) * 100
-        
-            # Prepare customdata with actual prices and regimes
-            asset_data['Regime Label'] = asset_data['Regime'].map(regime_labels_dict)
-            customdata = np.stack((
-                asset_data['Actual Price'],
-                asset_data['Regime Label']
-            ), axis=-1)
-        
-            # Update hovertemplate to indicate whether prices are adjusted
-            price_label = 'Adjusted Price' if adjust_for_inflation else 'Actual Price'
-        
-            # Corrected hovertemplate without f-strings for format specifiers
-            hovertemplate=(
-                asset + "<br>"
-                "Date: %{x|%Y-%m-%d}<br>"
-                "Regime: %{customdata[1]}<br>"
-                "Normalized Price: %{y:.2f}<br>"
-                + price_label + ": %{customdata[0]:.2f}<extra></extra>"
-            )
-        
-            fig2.add_trace(go.Scatter(
-                x=asset_data['DateTime'],
-                y=asset_data['Normalized Price'],
-                mode='lines',
-                name=asset + (' (Adjusted)' if adjust_for_inflation else ''),
-                customdata=customdata,
-                connectgaps=False,  # Do not connect gaps
-                hovertemplate=hovertemplate
-            ))
-        
-        # Update layout
-        fig2.update_layout(
-            title='Asset Performance Over Time (Normalized to 100 at First Available Date)' + (' (Adjusted for Inflation)' if adjust_for_inflation else ''),
-            xaxis=dict(title='Date', range=[start_date, end_date]),
-            yaxis=dict(
-                title='Normalized Adjusted Price' if adjust_for_inflation else 'Normalized Price',
-                type='log' if log_scale_normalized else 'linear'
-            ),
-            hovermode='x unified',
-            width=1200,
-            height=700,
-            margin=dict(l=50, r=50, t=100, b=100),
-            hoverlabel=dict(
-                bgcolor="white",
-                font_size=12,
-                font_family="Arial"
-            )
-        )
-        
-        # Display the plot
-        st.plotly_chart(fig2, use_container_width=False)
-        
-        # Export plot as image
-        buffer = io.BytesIO()
-        fig2.write_image(buffer, format='png')
-        st.download_button(
-            label="Download Plot as PNG",
-            data=buffer,
-            file_name='asset_performance_plot.png',
-            mime='image/png'
-        )
-        
-        # Provide a download button for the asset data
-        # Merge all selected asset data for download
-        if adjust_for_inflation:
-            adjusted_columns = [f'{asset}_Adjusted' for asset in selected_assets]
-            all_asset_data = merged_asset_data[['DateTime'] + selected_assets + adjusted_columns + ['Regime']].copy()
-        else:
-            all_asset_data = merged_asset_data[['DateTime'] + selected_assets + ['Regime']].copy()
-        csv = all_asset_data.to_csv(index=False)
-        st.download_button(
-            label="Download Asset Data as CSV",
-            data=csv,
-            file_name='asset_data.csv',
-            mime='text/csv',
-        )
-
-# Tab 3: Performance Metrics per Regime
-with tabs[2]:
-    st.subheader("Performance Metrics per Regime")
-    
-    # Sidebar for Performance Metrics Settings
-    st.sidebar.header("Performance Metrics Settings")
-    # Sidebar Performance Metrics Selection
-    metric_options = ['Average Return', 'Volatility', 'Sharpe Ratio', 'Max Drawdown']
-    selected_metrics = st.sidebar.multiselect("Select Performance Metrics to Display:", metric_options, default=metric_options)
-    
-    # Check if assets and metrics are selected
-    if not selected_assets or not selected_metrics:
-        st.warning("Please select at least one asset and one performance metric to display.")
-    else:
-        # Merge asset data with regimes (include CPI for inflation adjustment)
-        @st.cache_data
-        def merge_asset_with_regimes(asset_ts_df, sp_inflation_df):
-            merged = pd.merge(
-                asset_ts_df,
-                sp_inflation_df[['DateTime', 'Regime', 'CPI']],
-                on='DateTime',
-                how='left'
-            )
-            return merged
-        
-        with st.spinner('Merging asset data with regimes...'):
-            merged_asset_data = merge_asset_with_regimes(asset_ts_filtered, sp_inflation_filtered)
-        
-        # Adjust asset prices for inflation if checkbox is checked
-        if adjust_for_inflation:
-            # Adjust prices
-            price_columns = selected_assets  # List of asset columns to adjust
-            merged_asset_data = adjust_prices_for_inflation(merged_asset_data, price_columns, cpi_column='CPI')
-        
-        # Ensure 'DateTime' is datetime type in merged_asset_data
-        merged_asset_data['DateTime'] = pd.to_datetime(merged_asset_data['DateTime'])
-        
-        # Initialize list to store performance metrics
-        performance_results = []
-        
-        for asset in selected_assets:
-            # Use adjusted prices if the checkbox is checked
-            price_column = f'{asset}_Adjusted' if adjust_for_inflation else asset
-            # Get the asset data with regimes
-            asset_data = merged_asset_data[['DateTime', price_column, 'Regime']].copy()
-            asset_data = asset_data.dropna(subset=[price_column, 'Regime']).copy()
-            asset_data['Regime'] = asset_data['Regime'].fillna('Unknown')
-            asset_data['Regime Label'] = asset_data['Regime'].map(regime_labels_dict)
-            
-            # Compute daily returns
-            asset_data['Return'] = asset_data[price_column].pct_change()
-            asset_data = asset_data.dropna(subset=['Return']).copy()
-            
-            for regime in asset_data['Regime'].unique():
-                regime_data = asset_data[asset_data['Regime'] == regime].copy()
-                
-                if len(regime_data) < 2:
-                    # Not enough data to compute metrics
-                    performance_results.append({
-                        'Asset': asset + (' (Adjusted)' if adjust_for_inflation else ''),
-                        'Regime': regime_labels_dict.get(regime, 'Unknown'),
-                        'Average Return': np.nan,
-                        'Volatility': np.nan,
-                        'Sharpe Ratio': np.nan,
-                        'Max Drawdown': np.nan
-                    })
-                    continue
-                
-                # Compute performance metrics
-                avg_return = regime_data['Return'].mean() * 252  # Annualized
-                volatility = regime_data['Return'].std() * np.sqrt(252)  # Annualized
-                sharpe_ratio = avg_return / volatility if volatility != 0 else np.nan
-                
-                # Compute Max Drawdown
-                cumulative = (1 + regime_data['Return']).cumprod()
-                cumulative_max = cumulative.cummax()
-                drawdown = cumulative / cumulative_max - 1
-                max_drawdown = drawdown.min()
-                
-                # Append to results
-                performance_results.append({
-                    'Asset': asset + (' (Adjusted)' if adjust_for_inflation else ''),
-                    'Regime': regime_labels_dict.get(regime, 'Unknown'),
-                    'Average Return': avg_return,
-                    'Volatility': volatility,
-                    'Sharpe Ratio': sharpe_ratio,
-                    'Max Drawdown': max_drawdown
-                })
-        
-        # Convert to DataFrame
-        perf_data_filtered = pd.DataFrame(performance_results)
-        
-        # Check if data is available
-        if perf_data_filtered.empty:
-            st.warning("No performance data available for the selected options.")
-        else:
-            # Display the table
-            st.dataframe(perf_data_filtered)
-        
-            # Bar Charts for each metric
-            for metric in selected_metrics:
-                st.markdown(f"#### {metric} by Asset and Regime")
-                fig3 = go.Figure()
-                
-                for asset in selected_assets:
-                    asset_name = asset + (' (Adjusted)' if adjust_for_inflation else '')
-                    asset_perf = perf_data_filtered[perf_data_filtered['Asset'] == asset_name]
-                    fig3.add_trace(go.Bar(
-                        x=asset_perf['Regime'],
-                        y=asset_perf[metric],
-                        name=asset_name
-                    ))
-                
-                # Update layout
-                fig3.update_layout(
-                    barmode='group',
-                    xaxis=dict(title='Regime'),
-                    yaxis=dict(title=metric),
-                    title=f'{metric} by Asset and Regime',
-                    width=800,
-                    height=500
-                )
-                
-                # Display the plot
-                st.plotly_chart(fig3, use_container_width=False)
-            
-            # Provide a download button for the performance data
-            csv = perf_data_filtered.to_csv(index=False)
-            st.download_button(
-                label="Download Performance Metrics Data as CSV",
-                data=csv,
-                file_name='performance_metrics.csv',
-                mime='text/csv',
-            )
