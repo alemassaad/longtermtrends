@@ -404,32 +404,29 @@ def render(tab, sp_inflation_data):
 ----
 <h2>Data Processing Methodology</h2>
 <ul>
-  <li>All data is sourced from <a href='https://www.longtermtrends.net/' target='_blank'>longtermtrends.net</a> and resampled to business month end (BME) frequency.</li>
-  <li>The S&P 500 and Inflation Rate series are merged using an inner join (keeping only dates present in both series) to create the core timeline for analysis.</li>
-  <li>All individual asset time series and CPI data are merged onto this timeline using a left join (so the timeline is not shortened by assets that start later or have gaps). Missing asset values are carried forward.</li>
-  <li>The Inflation Rate series is extended with the <a href='https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting' target='_blank'>Cleveland Fed Nowcast</a> and interpolated for continuity.</li>
-  <li>Users can choose to adjust the S&P 500 for inflation in the sidebar. If selected, the CPI series is forward-filled (using the last known value for missing months) and used to convert S&P 500 to real (inflation-adjusted) values for regime calculation.</li>
-  <li>Moving averages (MA) and MA growth rates are calculated for both the S&P 500 (nominal or real, per user choice) and the Inflation Rate.</li>
-  <li>Economic regimes are identified based on these MA growth rates, and asset performance is analyzed within each regime.</li>
+  <li><b>Data Sourcing & Alignment:</b> All data is sourced from <a href='https://www.longtermtrends.net/' target='_blank'>longtermtrends.net</a> and resampled to business-month-end (BME) frequency. The core timeline for analysis is established by aligning the S&P 500 and Inflation Rate series.</li>
+  <li><b>Asset Data:</b> Individual asset time series are mapped onto this core timeline. Gaps in asset data are handled to ensure continuity without shortening the primary analysis period.</li>
+  <li><b>Inflation Data:</b> The Inflation Rate series is extended with the <a href='https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting' target='_blank'>Cleveland Fed Nowcast</a> to provide the most recent estimates and is then interpolated to ensure a continuous monthly series.</li>
+  <li><b>Real vs. Nominal Adjustment:</b> Users can choose to adjust the S&P 500 for inflation via the sidebar. When selected, the Consumer Price Index (CPI) is used to convert S&P 500 values to real (inflation-adjusted) terms before calculating growth rates.</li>
+  <li><b>Regime Identification:</b> Economic regimes are identified by analyzing the growth trends of Moving Averages (MA) for both the S&P 500 (nominal or real) and the Inflation Rate.</li>
 </ul>
 
 <h2>Important Considerations</h2>
 <ul>
-  <li>The most recent regime classifications are not final and can change as new data becomes available:
+  <li><b>Preliminary Nature of Recent Data:</b>
     <ul>
-      <li><b>Inflation Rate Updates:</b> The inflation rate series uses the Cleveland Fed's Nowcast for the latest months. This Nowcast is only an estimate and will be replaced by official inflation data once it is published, which will change the resulting regime calculation.</li>
-      <li><b>Real S&P 500 Updates:</b> When using the default inflation-adjusted S&P 500, calculations rely on the absolute values of the Consumer Price Index (CPI). Because CPI is published with a delay, the most recent real S&P 500 values are calculated using the last available CPI data. When new CPI figures are released, these values—and the corresponding regime classifications—are updated accordingly.</li>
+      <li><b>Inflation Updates:</b> The latest inflation data points often rely on "Nowcast" estimates. These are placeholders and will be updated when official government data is released, potentially shifting recent regime classifications.</li>
+      <li><b>Real S&P 500 Latency:</b> Official CPI data is published with a lag. As a result, recent Real S&P 500 values (and dependent regime calculations) may be updated retrospectively once the final CPI figures become available.</li>
     </ul>
   </li>
-  <li>In this model, the S&P 500 is used as a proxy for economic growth.
+  <li><b>S&P 500 as Economic Proxy:</b>
     <ul>
-      <li>By default, the model uses the real (inflation-adjusted) S&P 500 for regime calculations. You can switch to using the nominal S&P 500 via the sidebar option. This choice affects how regimes are defined and how asset performance is measured across the entire application.</li>
-      <li>In all tabs displaying asset performance charts, the data for all assets (including the S&P 500) is presented in nominal terms, not adjusted for inflation. Your choice to use real or nominal S&P 500 only affects the underlying regime classifications and the aggregated metrics calculated from them.</li>
+      <li>The S&P 500 is used here as a proxy for economic growth. You can toggle between "Real" (default) and "Nominal" calculation modes in the sidebar.</li>
+      <li><b>Note:</b> This setting controls <i>how regimes are defined</i>. However, the asset performance charts themselves always display nominal returns to reflect actual market prices.</li>
     </ul>
   </li>
-  <li>Business-month-end (BME) resampling affects both how regimes are identified and how asset performance is calculated.</li>
-  <li>All performance data is historical and not indicative of future results. Market conditions change.</li>
-  <li>This tool is for informational and educational purposes only, not financial advice. Conduct your own research or consult a financial advisor.</li>
+  <li><b>Historical Context:</b> All analysis is based on historical data. Past performance is not indicative of future results.</li>
+  <li><b>Disclaimer:</b> This tool is for educational purposes only and does not constitute financial advice.</li>
 </ul>
 """, unsafe_allow_html=True)
 

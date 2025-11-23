@@ -132,7 +132,7 @@ st.set_page_config(
 
 # --- Add meta tags for SEO and social sharing ---
 meta_title = "The Macro Compass"
-meta_description = "The Macro Compass helps investors understand how asset classes perform in different economic regimes—like Goldilocks, Deflation, and Stagflation—and visualize the role of growth and inflation across market cycles."
+meta_description = "The Macro Compass is a quantitative tool that helps investors navigate economic cycles. It identifies regimes (Goldilocks, Reflation, Stagflation, Deflation), analyzes historical asset performance, and simulates dynamic strategies—from \"Winner-Takes-All\" selection to advanced Walk-Forward Portfolio Optimization."
 st.markdown(
     f"""
     <meta name='title' content='{meta_title}'>
@@ -167,7 +167,7 @@ st.markdown(
 st.title("The Macro Compass")
 st.write(
     """
-The Macro Compass helps investors understand how asset classes perform in different economic regimes—like Goldilocks, Deflation, and Stagflation—and visualize the role of growth and inflation across market cycles.
+The Macro Compass is a quantitative tool that helps investors navigate economic cycles. It identifies regimes (Goldilocks, Reflation, Stagflation, Deflation), analyzes historical asset performance, and simulates dynamic strategies—from "Winner-Takes-All" selection to advanced Walk-Forward Portfolio Optimization.
 """
 )
 

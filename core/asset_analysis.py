@@ -255,22 +255,36 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
         tab.markdown("""
         <hr style="margin: 3rem 0;">
         <h2 style='text-align:left; font-size:2.0rem; font-weight:600;'>Strategy & Backtest</h2>
+        <p style='margin-bottom: 1.5rem;'>Simulate a dynamic investment strategy that adapts to the economic environment. Compare "Winner-Takes-All" single asset strategies against "Optimized Portfolios" to see the theoretical maximum performance.</p>
         """, unsafe_allow_html=True)
         
         from core.strategy import run_strategy_backtest
         
         # Strategy Selector
-        strategy_objective = st.radio(
-            "Strategy Objective",
-            ["Maximize Annualized Return", "Maximize Sharpe Ratio"],
-            horizontal=True,
-            key=f"strategy_objective_{tab_title}",
-            help="Choose the metric to optimize for when selecting the best asset per regime."
-        )
+        col_strat, col_bias = st.columns([2, 1])
+        with col_strat:
+            strategy_objective = st.radio(
+                "Strategy Objective",
+                ["Maximize Annualized Return", "Maximize Sharpe Ratio", "Dynamic Portfolio Optimization"],
+                horizontal=True,
+                key=f"strategy_objective_{tab_title}",
+                help="Choose the metric to optimize for when selecting the best asset per regime."
+            )
+        with col_bias:
+            st.write("") # Spacing
+            st.write("") 
+            use_walk_forward = st.checkbox(
+                "Walk-Forward Optimization",
+                value=True,
+                key=f"walk_forward_{tab_title}",
+                help="Removes Look-Ahead Bias. Decisions for a period are made using ONLY data available before that period starts. Strict and realistic."
+            )
         
         optimization_metric = 'Annualized Return (Aggregated)'
         if strategy_objective == "Maximize Sharpe Ratio":
             optimization_metric = 'Sharpe Ratio (Aggregated)'
+        elif strategy_objective == "Dynamic Portfolio Optimization":
+            optimization_metric = "Dynamic Portfolio Optimization"
         
         with st.spinner(f"Running Strategy Backtest ({strategy_objective})..."):
             strategy_results = run_strategy_backtest(
@@ -278,12 +292,19 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
                 sp_inflation_data, 
                 asset_ts_data, 
                 regime_labels_dict,
-                optimization_metric=optimization_metric
+                optimization_metric=optimization_metric,
+                walk_forward=use_walk_forward
             )
             
         if strategy_results:
             # 1. Display Best Assets
-            st.markdown(f"### Best Asset per Regime (Based on {optimization_metric})")
+            # Adjust title based on mode
+            if "Dynamic Portfolio Optimization" in optimization_metric:
+                section_title = "### Target Allocation per Regime (Max Sharpe Ratio)"
+            else:
+                section_title = f"### Best Asset per Regime (Based on {optimization_metric})"
+            
+            st.markdown(section_title)
             best_assets_df = strategy_results['best_assets']
             
             # Format for display
@@ -309,15 +330,23 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
                         break
                 bg_color = regime_bg_colors.get(regime_num, '#eeeeee')
                 
+                metric_name = row.get('Metric Name', optimization_metric).split('(')[0]
+                
                 with cols[idx]:
                     st.markdown(f"""
                     <div style="background-color: {bg_color}; padding: 1rem; border-radius: 0.5rem; text-align: center; color: black;">
                         <div style="font-weight: bold; margin-bottom: 0.5rem;">{regime}</div>
                         <div style="font-size: 1.2rem; font-weight: bold;">{asset}</div>
-                        <div style="font-size: 0.9rem; opacity: 0.8;">{optimization_metric.split('(')[0]}: {val}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">{metric_name}: {val}</div>
                     </div>
                     """, unsafe_allow_html=True)
             
+            # 1.5 Display Backtest Errors (Missing Data)
+            if strategy_results.get('errors'):
+                st.markdown("### Data Availability Issues")
+                for err in strategy_results['errors']:
+                    st.error(err)
+
             # 2. Strategy Performance Metrics
             st.markdown("### Strategy Performance (Backtest)")
             metrics = strategy_results['metrics']
@@ -419,6 +448,9 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
             
             # 4. Strategy Trade Log
             st.markdown("### Strategy Trade Log")
+            if use_walk_forward:
+                st.caption("ℹ️ **Note:** Gaps in the trade log may occur if the strategy skips a regime due to insufficient historical data (learning phase).")
+            
             trade_log = strategy_results['trade_log']
             
             if not trade_log.empty:
@@ -461,6 +493,73 @@ def render_asset_analysis_tab(tab, title, asset_list, asset_colors, regime_bg_co
                 
         else:
             tab.warning("Could not run backtest. Insufficient data.")
+
+        # Dynamic Text based on mode
+        if use_walk_forward:
+            allocation_text = "The \"Best Asset\" or \"Optimal Weights\" are <b>re-determined</b> at the start of each period using only the historical data available at that time (Walk-Forward)."
+            risk_text = """<li><b>Walk-Forward Analysis (Look-Ahead Bias Removed):</b>
+    <ul>
+        <li><b>How it works:</b> The simulation moves through time step-by-step. For any given period (e.g., 1995), it determines the "Best Asset" or "Optimal Weights" using <i>only</i> data available prior to that date (e.g., 1970–1994). It does not "know" about future crashes or rallies.</li>
+        <li><b>The "Learning Phase":</b> Because the strategy relies on past data to identify patterns, it requires a minimum history (12 months of a specific regime) to make a decision. If a regime occurs early in history without enough prior examples, the strategy stays in cash (skips the trade) until it has "learned" enough. This causes gaps in the early years of the trade log.</li>
+        <li><b>Evolving Portfolios:</b> Unlike the static In-Sample approach, the "Optimal Portfolio" for a regime will change over time as new data (e.g., the 2008 crisis) is added to the model's memory.</li>
+    </ul>
+</li>"""
+        else:
+            allocation_text = "The portfolio weights are calculated based on the full historical correlation and return data for that regime (In-Sample Optimization)."
+            risk_text = """<li><b>Look-Ahead Bias (In-Sample Testing):</b>
+    <ul>
+        <li><b>The Issue:</b> The "Best Asset" or "Optimal Weights" are determined using the <i>entire</i> historical dataset (up to present day).</li>
+        <li><b>Why it matters:</b> This means the strategy "knows" the future. For example, it trades in 1990 using knowledge of which assets performed best in 2020. This results in overly optimistic performance numbers that are theoretically possible but practically impossible to achieve in real-time.</li>
+        <li><b>Use Case:</b> This mode is useful for identifying the <i>theoretical maximum potential</i> of an asset class in a specific regime. <b>Use "Walk-Forward Optimization" to remove this bias for a more realistic simulation.</b></li>
+    </ul>
+</li>"""
+
+        # --- RISK DISCLOSURE (Moved Up) ---
+        tab.markdown(f"""
+        <hr style="margin: 3rem 0;">
+        <h2 style='text-align:left; font-size:2.0rem; font-weight:600;'>Important Considerations</h2>
+        <ul>
+{risk_text}
+          <li><b>Regime Lag:</b> Regime changes are identified with a lag (moving averages).</li>
+          <li><b>Optimization Sensitivity:</b> (Dynamic Portfolio) The Mean-Variance optimization process can be sensitive to small changes in historical inputs, potentially leading to significant shifts in portfolio weights between periods.</li>
+          <li><b>Transaction Costs:</b> The simulation does not account for transaction costs, taxes, or slippage associated with switching assets or rebalancing the portfolio.</li>
+        </ul>
+        """, unsafe_allow_html=True)
+
+        # --- STRATEGY METHODOLOGY DESCRIPTION ---
+        tab.markdown(f"""
+        <h2 style='text-align:left; font-size:2.0rem; font-weight:600;'>Strategy Methodology</h2>
+
+        <p><b>1. Strategy Objective:</b><br>
+        The goal is to maximize risk-adjusted returns by adapting the investment strategy to the prevailing economic regime (Growth/Inflation dynamics).</p>
+
+        <p><b>2. Regime Identification:</b><br>
+        Regimes (Goldilocks, Reflation, Stagflation, Deflation) are determined by the trends of S&P 500 and Inflation Moving Averages (as shown in the Regime Visualization tab).</p>
+
+        <p><b>3. Allocation Logic:</b><br>
+        The strategy switches its allocation at the end of every month based on the identified regime.</p>
+
+        <ul>
+          <li><b>Single Asset Strategies:</b>
+            <ul>
+                <li><b>Selection:</b> For each regime, the algorithm picks the <i>one</i> asset from your selection that performed best historically (highest Annualized Return or Sharpe Ratio).</li>
+                <li><b>Allocation:</b> 100% allocation to that single winning asset during that regime.</li>
+            </ul>
+          </li>
+          <li><b>Dynamic Portfolio Optimization:</b>
+             <ul>
+               <li><b>Selection:</b> Instead of picking one asset, the algorithm constructs an <i>optimal portfolio</i> of assets for each regime using <a href="https://www.investopedia.com/terms/m/meanvariance-analysis.asp" target="_blank">Mean-Variance Optimization</a>.</li>
+               <li><b>Optimization Goal:</b> Maximize Sharpe Ratio (Risk-Free Rate = 2%). This identifies the "Tangency Portfolio" on the Efficient Frontier.</li>
+               <li><b>Constraints:</b> Long-only (no short selling), No Leverage (sum of weights = 100%).</li>
+               <li><b>Allocation:</b> {allocation_text}</li>
+             </ul>
+          </li>
+        </ul>
+
+        <p><b>4. Backtest Execution:</b><br>
+        Performance metrics (Return, Volatility, Drawdown) are calculated by chaining the monthly returns of the selected asset or portfolio.</p>
+
+        """, unsafe_allow_html=True)
 
     else:
         from config import API_BASE_URL
